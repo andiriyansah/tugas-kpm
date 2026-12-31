@@ -1,6 +1,6 @@
 # TUGAS KPM — Alat Bantu Lapangan Kader KPM (Offline)
 
-Aplikasi Android untuk **Kader Pembangunan Manusia (KPM)** di Posyandu dan PAUD: mencatat data sasaran keluarga, anak, remaja putri, calon pengantin, serta ibu hamil/nifas; mengisi pemantauan indikator layanan per bulan; dan membuat laporan Excel/PDF. Aplikasi bekerja **penuh secara offline** di perangkat, dengan **sinkronisasi cloud sebagai fitur tambahan opsional**.
+Aplikasi Android untuk **Kader Pembangunan Manusia (KPM)**: mencatat data sasaran keluarga, anak, remaja putri, calon pengantin, serta ibu hamil/nifas; mengisi pemantauan indikator layanan per bulan; dan membuat laporan Excel/PDF. Aplikasi bekerja **penuh secara offline** di perangkat, dengan **sinkronisasi cloud sebagai fitur tambahan opsional**.
 
 ## Tujuan & posisi aplikasi
 

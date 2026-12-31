@@ -4,7 +4,7 @@ Dokumen ini merekam latar belakang, keputusan desain, cara kerja teknis, dan riw
 
 ## 1. Latar belakang & tujuan
 
-Aplikasi dibuat sebagai **alat bantu lapangan (field companion) untuk Kader Pembangunan Manusia (KPM)** di tingkat desa/Posyandu/PAUD dalam pendataan dan pemantauan program pemerintah terkait **P3S (Percepatan Pencegahan dan Penurunan Stunting)**. Kader mencatat sasaran (keluarga, anak 0–59 bulan, remaja putri, calon pengantin, ibu hamil & nifas) dan mengisi pemantauan indikator layanan tiap bulan; hasilnya dilaporkan ke **admin desa** untuk diinput ke **aplikasi resmi eHDW (e-Human Development Worker)** milik Kementerian Desa dan Pembangunan Daerah Tertinggal (Kemendes PDT).
+Aplikasi dibuat sebagai **alat bantu lapangan (field companion) untuk Kader Pembangunan Manusia (KPM)** di tingkat desa dalam pendataan dan pemantauan program pemerintah terkait **P3S (Percepatan Pencegahan dan Penurunan Stunting)**. Kader mencatat sasaran (keluarga, anak 0–59 bulan, remaja putri, calon pengantin, ibu hamil & nifas) dan mengisi pemantauan indikator layanan tiap bulan; hasilnya dilaporkan ke **admin desa** untuk diinput ke **aplikasi resmi eHDW (e-Human Development Worker)** milik Kementerian Desa dan Pembangunan Daerah Tertinggal (Kemendes PDT).
 
 **Posisi aplikasi:**
 
