@@ -1,0 +1,26 @@
+/* Interaksi halus untuk kontrol yang berulang.
+ * Dimuat paling akhir, jadi aturan di sini boleh menimpa style.css bila perlu.
+ */
+
+.button,
+.custom-select,
+.select-option,
+.filter-chip,
+.checkbox-choice,
+.radio-choice,
+.menu-card,
+.quick-search-trigger { transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .15s ease; }
+
+.button:not([disabled]):not([aria-busy="true"]):active,
+.menu-card:active { transform: scale(.98); }
+
+.select-options { transform-origin: top; }
+
+/* Status sibuk: teks tetap terbaca meski tombol dinonaktifkan. */
+.button[aria-busy="true"] { position: relative; }
+
+@media (prefers-reduced-motion: reduce) {
+  .icon.spin { animation: none; }
+  .button:not([disabled]):not([aria-busy="true"]):active,
+  .menu-card:active { transform: none; }
+}

@@ -1,0 +1,42 @@
+*.iml
+.gradle
+.kotlin
+/local.properties
+/.idea
+.DS_Store
+/build
+/app/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Dependensi & alat bangun lokal (tidak dipakai saat runtime WebView)
+node_modules/
+**/node_modules/
+
+# Artefak build & paket
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Artefak pengujian lokal: screenshot perangkat, backup data HP, contoh ekspor
+tests/android/screenshots/
+tests/android/backup-sebelum-uji/
+tests/android/backup-sebelum-uji-hybrid/
+tests/android/contoh-ekspor/
+*.tar
+*.log
+*.tmp
+
+# Salinan cadangan folder lama (bukan bagian aplikasi)
+*_BACKUP_*
+
+# Rahasia lokal
+.env
+.env.*
+*.keystore
+*.jks
+*.pem

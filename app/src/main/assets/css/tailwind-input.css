@@ -1,0 +1,9 @@
+/* Sumber build Tailwind.
+ *
+ * Sengaja hanya @tailwind utilities: reset dan gaya dasar dimiliki css/style.css
+ * (box-sizing, body margin, font). Menambahkan @tailwind base akan mengaktifkan
+ * preflight dan mengubah render 27 halaman sekaligus.
+ *
+ * Build: npm run build:css
+ */
+@tailwind utilities;
