@@ -102,7 +102,35 @@ Skrip tersebut menjalankan aplikasi di Chrome/Edge headless dengan profil sement
 - **Dialog konfirmasi**: ikon peringatan, latar diburamkan, tombol Batal/konfirmasi sejajar.
 - **Validasi**: kotak merah lembut berikon "!" di bawah kolom yang salah.
 
-## 9. Notifikasi panel HP
+## 9. Dashboard Pantau Admin (aplikasi desktop)
+
+Tangkapan layar aplikasi desktop Electron (`dashboard-admin/`) memakai data uji melalui `tests/admin/e2e.mjs` (`CAPTURE_GALERI=1`). Untuk memuat ulang gambar:
+
+```bash
+CAPTURE_GALERI=1 node tests/admin/e2e.mjs     # PowerShell: $env:CAPTURE_GALERI='1'; node tests/admin/e2e.mjs
+```
+
+| Aplikasi desktop (belum terhubung) | Koneksi Data (integrasi manual) |
+|---|---|
+| ![Dashboard sambutan](images/admin-01-sambutan.png) | ![Koneksi data admin](images/admin-09-koneksi.png) |
+
+| Ikhtisar | Data Sasaran | Detail sasaran |
+|---|---|---|
+| ![Ikhtisar admin](images/admin-03-ikhtisar.png) | ![Data sasaran admin](images/admin-04-sasaran.png) | ![Detail sasaran admin](images/admin-05-detail.png) |
+
+| Pemantauan | Kader & Audit | Ekspor |
+|---|---|---|
+| ![Pemantauan admin](images/admin-06-pemantauan.png) | ![Kader dan audit admin](images/admin-07-kader-audit.png) | ![Ekspor admin](images/admin-08-ekspor.png) |
+
+- **Aplikasi desktop**: jendela Electron portable Windows; menu samping berisi Ikhtisar, Data Sasaran, Pemantauan, Kader & Audit, Ekspor, Koneksi Data; status koneksi dan versi di kiri bawah.
+- **Ikhtisar**: KPI total sasaran, layanan terisi, kelengkapan pemantauan, kader aktif; grafik tren dan sebaran dusun; ringkasan per kategori & aktivitas kader; filter global tahun/bulan/kategori/dusun/RT/posyandu/kader.
+- **Data Sasaran & detail**: pencarian dan klik baris untuk detail lengkap + riwayat pemantauan + status kondisi.
+- **Pemantauan**: kelengkapan per kategori, daftar sasaran belum terpantau, rekap jawaban indikator.
+- **Kader & Audit**: kontribusi kader dan audit log dengan filter jenis data, aksi, serta pencarian.
+- **Ekspor**: Excel multi-lembar dan PDF ringkasan; berkas disimpan lewat dialog Simpan Windows.
+- **Koneksi Data**: admin memasukkan URL + anon/publishable key Supabase desanya sendiri (nilai contoh pada gambar).
+
+## 10. Notifikasi panel HP
 
 Pengingat Bulanan (bila diaktifkan di Pengaturan Umum) dikirim sebagai notifikasi Android di panel notifikasi HP pada H-5 sebelum pergantian bulan pukul 08.00 dengan judul **"Pengingat Pendataan & Pemantauan"** dan isi:
 

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob:; connect-src https: http://127.0.0.1:* http://localhost:*; script-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;">
+  <title>TUGAS KPM — Dashboard Admin</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">KPM</div>
+        <div>
+          <strong>TUGAS KPM</strong>
+          <span>Dashboard Pantau Admin</span>
+        </div>
+      </div>
+      <nav class="nav" id="sidebar-nav" aria-label="Menu dashboard">
+        <button type="button" class="nav-item active" data-tab="ikhtisar"><span class="nav-ico">▦</span> Ikhtisar</button>
+        <button type="button" class="nav-item" data-tab="sasaran"><span class="nav-ico">☰</span> Data Sasaran</button>
+        <button type="button" class="nav-item" data-tab="pemantauan"><span class="nav-ico">✓</span> Pemantauan</button>
+        <button type="button" class="nav-item" data-tab="kader"><span class="nav-ico">👥</span> Kader &amp; Audit</button>
+        <button type="button" class="nav-item" data-tab="ekspor"><span class="nav-ico">⇩</span> Ekspor</button>
+        <button type="button" class="nav-item" data-tab="koneksi"><span class="nav-ico">⚙</span> Koneksi Data</button>
+      </nav>
+      <div class="sidebar-foot">
+        <div id="conn-badge" class="conn-badge off">Belum terhubung</div>
+        <small id="app-version">Dashboard Admin v1.0.0</small>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1 id="page-title">Ikhtisar</h1>
+          <p id="page-subtitle">Ringkasan data sasaran dan pemantauan kader KPM di desa.</p>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-secondary" id="refresh-btn" title="Muat ulang data dari Supabase">Muat Ulang</button>
+        </div>
+      </header>
+
+      <section class="filter-bar" id="filter-bar" hidden>
+        <div class="filter-item">
+          <label for="filter-tahun">Tahun</label>
+          <select id="filter-tahun"></select>
+        </div>
+        <div class="filter-item">
+          <label for="filter-bulan">Bulan</label>
+          <select id="filter-bulan"></select>
+        </div>
+        <div class="filter-item">
+          <label for="filter-kategori">Kategori</label>
+          <select id="filter-kategori"></select>
+        </div>
+        <div class="filter-item">
+          <label for="filter-dusun">Dusun</label>
+          <select id="filter-dusun"></select>
+        </div>
+        <div class="filter-item narrow">
+          <label for="filter-rt">RT</label>
+          <select id="filter-rt"></select>
+        </div>
+        <div class="filter-item">
+          <label for="filter-posyandu">Posyandu</label>
+          <select id="filter-posyandu"></select>
+        </div>
+        <div class="filter-item">
+          <label for="filter-kader">Kader</label>
+          <select id="filter-kader"></select>
+        </div>
+        <button type="button" class="btn btn-ghost filter-reset" id="filter-reset">Reset</button>
+      </section>
+
+      <section id="content" class="content" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="modal-root"></div>
+
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="vendor/xlsx.js"></script>
+  <script src="vendor/jspdf.umd.min.js"></script>
+  <script src="vendor/jspdf-autotable.min.js"></script>
+  <script src="vendor/indicators.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

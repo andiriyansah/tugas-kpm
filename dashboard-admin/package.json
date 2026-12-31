@@ -1,0 +1,43 @@
+{
+  "name": "tugas-kpm-dashboard-admin",
+  "version": "1.0.0",
+  "description": "Dashboard Pantau Admin TUGAS KPM — aplikasi desktop baca-saja untuk memantau data kader KPM di satu desa (Supabase).",
+  "main": "main.js",
+  "author": "TUGAS KPM",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.desa.ehdw.tugaskpm.dashboard",
+    "productName": "TUGAS KPM Dashboard Admin",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "signAndEditExecutable": false,
+      "artifactName": "TUGAS-KPM-Dashboard-Admin-${version}-portable.exe"
+    },
+    "portable": {
+      "artifactName": "TUGAS-KPM-Dashboard-Admin-${version}-portable.exe"
+    }
+  }
+}

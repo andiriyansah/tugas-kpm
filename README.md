@@ -76,6 +76,20 @@ Prinsip utama:
 4. **Tidak ada login asli**: kader memilih/mengisi profil (`kader_id`, `nama_kpm`); `profil` tidak disinkronkan ke cloud.
 5. **Tidak ada rahasia di repositori.** URL dan kunci cloud diisi pengguna di aplikasi dan disimpan di perangkat.
 
+## Dashboard Pantau Admin (aplikasi desktop)
+
+Selain aplikasi kader, repo ini menyertakan **Dashboard Pantau Admin** berbentuk **aplikasi desktop Windows portable** (Electron) di folder [`dashboard-admin/`](dashboard-admin/):
+
+- **Integrasi manual**: setiap admin desa memasukkan sendiri *Project URL* + *anon/publishable key* Supabase desanya (tidak ada URL/key bawaan di aplikasi); tersimpan di komputer admin saja. Read-only, tanpa login.
+- **Fitur**: Ikhtisar (KPI, tren bulanan, sebaran dusun, kelengkapan per kategori), Data Sasaran + detail & riwayat pemantauan, Pemantauan (kelengkapan, sasaran belum terpantau, rekap indikator), Kader & Audit log, Ekspor Excel/PDF, filter global tahun (termasuk semua tahun)/bulan/kategori/dusun/RT/posyandu/kader.
+- **View Supabase baru**: `v_sasaran_pantau` dan `v_audit_log` (tambahan di `supabase/schema.sql`; admin menjalankan ulang skema di SQL Editor).
+- **Berkas portable siap pakai**: `dashboard-admin/dist/TUGAS-KPM-Dashboard-Admin-1.0.0-portable.exe` (dibangun dengan `npm install && npm run dist` di `dashboard-admin/`).
+- Panduan lengkap: [`docs/PANDUAN_ADMIN.md`](docs/PANDUAN_ADMIN.md). Tangkapan layar: [`docs/GALERI.md`](docs/GALERI.md) bagian Dashboard Pantau Admin.
+
+| Ikhtisar | Data Sasaran | Pemantauan | Koneksi Data |
+|---|---|---|---|
+| ![Ikhtisar admin](docs/images/admin-03-ikhtisar.png) | ![Data sasaran admin](docs/images/admin-04-sasaran.png) | ![Pemantauan admin](docs/images/admin-06-pemantauan.png) | ![Koneksi admin](docs/images/admin-09-koneksi.png) |
+
 ## Struktur folder
 
 ```text
@@ -97,6 +111,10 @@ Prinsip utama:
 │        ├─ libs/                        # Font Awesome, Chart.js, jsPDF, jsPDF-AutoTable + lisensi
 │        ├─ icons/, tools/               # ikon & skrip pembantu
 │        └─ js/supabase-schema.js        # salinan schema.sql untuk tombol "Lihat SQL Supabase"
+├─ dashboard-admin/                      # Aplikasi desktop Electron: Dashboard Pantau Admin
+│  ├─ main.js, preload.js                # Proses utama & jembatan HTTP/simpan berkas (https)
+│  ├─ package.json                       # electron + electron-builder (target portable)
+│  └─ src/                               # index.html, styles.css, app.js, vendor/ (Chart.js, xlsx, jsPDF, indicators)
 ├─ docs/                                 # Dokumentasi lengkap (lihat daftar di bawah)
 ├─ supabase/
 │  ├─ schema.sql                         # skema tabel, RPC, view, trigger (aman dijalankan ulang)
@@ -139,6 +157,7 @@ node tests/cloud/tahun-pendataan.mjs # 9 pemeriksaan logika Tahun Pendataan (tan
 ```
 - `tests/cloud/supabase-live.mjs` menguji Supabase asli; isi `SUPABASE_URL` dan `SUPABASE_KEY` lewat environment variable (tidak disimpan di repo).
 - `tests/cloud/mock-server.mjs` adalah server tiruan PostgREST/Supabase untuk e2e.
+- `node tests/admin/e2e.mjs` menguji Dashboard Pantau Admin (10 pemeriksaan: ikhtisar, grafik, filter semua tahun, daftar & detail sasaran, pemantauan, kader & audit, ekspor Excel/PDF, koneksi manual). Set `CAPTURE_GALERI=1` untuk memperbarui tangkapan layar admin di `docs/images/admin-*.png`.
 - `tests/android/cdp.mjs` membantu memeriksa aplikasi di HP lewat Chrome DevTools Protocol (lihat `tests/cloud/LAPORAN.md`).
 
 ## Konfigurasi cloud (opsional)
@@ -159,6 +178,7 @@ Detail lengkap: [`docs/sinkronisasi-cloud.md`](docs/sinkronisasi-cloud.md).
 | [`docs/MODUL.md`](docs/MODUL.md) | Daftar lengkap modul JavaScript, native Kotlin, halaman, skema database, API internal, dan alur data |
 | [`docs/PEMBUATAN.md`](docs/PEMBUATAN.md) | Detail pembuatan: keputusan desain, model data, protokol sinkronisasi, cadangan, pengingat native, sistem UI, keamanan, pengujian, riwayat pengembangan, keterbatasan |
 | [`docs/PANDUAN_PENGGUNA.md`](docs/PANDUAN_PENGGUNA.md) | Panduan pemakaian untuk kader dan admin desa |
+| [`docs/PANDUAN_ADMIN.md`](docs/PANDUAN_ADMIN.md) | Panduan Dashboard Pantau Admin: menjalankan aplikasi desktop portable, persiapan Supabase, koneksi manual, fitur, ekspor, pemecahan masalah |
 | [`docs/PANDUAN_PENGEMBANG.md`](docs/PANDUAN_PENGEMBANG.md) | Panduan pengembang: menyiapkan lingkungan, build, menguji, menambah fitur, merilis |
 | [`docs/sinkronisasi-cloud.md`](docs/sinkronisasi-cloud.md) | Protokol & langkah pemasangan Supabase / Google Sheets / REST kustom |
 | [`tests/cloud/LAPORAN.md`](tests/cloud/LAPORAN.md) | Laporan pengujian otomatis, uji HP fisik, uji Supabase asli, catatan perubahan UI |

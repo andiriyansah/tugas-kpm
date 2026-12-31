@@ -173,6 +173,15 @@ flowchart LR
 - **Verifikasi ekspor & berbagi** ditambahkan ke e2e (59/59).
 - **Pengingat Bulanan**: native `ReminderScheduler`/`ReminderReceiver` + kartu pengaturan; diuji di HP (alarm 27-01-2027 08:00, prefs, notifikasi panel).
 
+## 12b. Dashboard Pantau Admin (aplikasi desktop)
+
+- **Tujuan**: admin desa memantau seluruh data kader yang tersinkron ke Supabase desanya; aplikasi desktop Windows **portable** (Electron) di folder `dashboard-admin/`, terpisah dari aplikasi kader Android.
+- **Integrasi manual**: admin mengisi URL + anon/publishable key Supabase sendiri di layar Koneksi Data; konfigurasi disimpan di `localStorage` profil Electron (`ehdwdash_config`). Tidak ada kredensial di dalam aplikasi. Keamanan sederhana: hanya `select` ke view; tanpa login; setiap desa memakai project Supabase masing-masing.
+- **Akses data**: `v_sasaran_pantau` dan `v_audit_log` ditambahkan di `supabase/schema.sql` (view biasa, `grant select` ke anon/authenticated; tabel mentah & `audit_log` tetap tertutup, payload audit tidak diekspos). Dashboard memuat data dengan paginasi `Range` (1000/halaman) via `preload`/IPC `http-request` di Electron (hanya `https://`) atau `fetch` di peramban.
+- **Fitur**: Ikhtisar (KPI total sasaran, layanan terisi, kelengkapan = sasaran dengan minimal satu jawaban pemantauan/status pada periode, kader aktif; grafik tren & sebaran dusun; ringkasan kategori & kader), filter global tahun (termasuk Semua Tahun)/bulan/kategori/dusun/RT/posyandu/kader, Data Sasaran + detail per kategori & riwayat pemantauan/status, Pemantauan (kelengkapan, sasaran belum terpantau, rekap indikator dengan nama dari `indicators.js`), Kader & Audit (kontribusi kader + audit log dengan filter), Ekspor Excel multi-lembar (`xlsx.js`) & PDF ringkasan (jsPDF + AutoTable) lewat dialog Simpan Electron, Koneksi Data (uji/simpan/putuskan).
+- **Build**: `electron` + `electron-builder` target portable x64; `signAndEditExecutable: false` untuk menghindari kebutuhan symlink winCodeSign di Windows tanpa Developer Mode; hasil `dashboard-admin/dist/TUGAS-KPM-Dashboard-Admin-1.0.0-portable.exe` (±74 MB).
+- **Pengujian**: `tests/admin/e2e.mjs` — 10 pemeriksaan di Chrome headless dengan server REST tiruan dan jembatan desktop tiruan; termasuk verifikasi berkas Excel (`PK`) dan PDF (`%PDF`) yang dihasilkan. Aplikasi portable juga dijalankan langsung dan diverifikasi memuat UI Electron.
+
 ## 13. Keterbatasan & rencana lanjutan
 
 - Sinkronisasi latar belakang saat aplikasi tertutup total (WorkManager) belum ada.

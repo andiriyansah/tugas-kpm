@@ -144,6 +144,23 @@ Setiap halaman hanya berisi kerangka HTML + daftar skrip; konten dirender oleh `
 - **View** (kolom biasa, `grant select to anon`): `v_keluarga`, `v_anak`, `v_remaja`, `v_catin`, `v_ibu`, `v_pemantauan`, `v_status_sasaran`, `v_sasaran` — untuk dashboard pemantauan di masa depan.
 - `bersihkan-data-uji.sql`: opsional, mengosongkan 7 tabel + `audit_log` untuk membersihkan data uji sebelum dipakai sungguhan.
 
+## 4b. Modul Dashboard Pantau Admin (`dashboard-admin/`)
+
+Aplikasi desktop Electron terpisah untuk admin desa (baca-saja, integrasi manual Supabase):
+
+| Berkas | Tanggung jawab |
+|---|---|
+| `main.js` | Proses utama Electron: jendela 1280×840, IPC `http-request` (hanya `https://`, plus `http://localhost` untuk pengujian), `save-file` (dialog Simpan), `app-version` |
+| `preload.js` | `contextBridge.exposeInMainWorld("desktopBridge", { isDesktop, request, saveFile, appVersion })` |
+| `src/index.html`, `src/styles.css` | Kerangka UI: sidebar 6 menu (Ikhtisar, Data Sasaran, Pemantauan, Kader & Audit, Ekspor, Koneksi Data), filter global, toast, modal; tema gelap hijau |
+| `src/app.js` | Klien REST Supabase (`v_sasaran_pantau`, `v_pemantauan`, `v_status_sasaran`, `v_audit_log`), penyimpanan konfigurasi manual di `localStorage` (`ehdwdash_config`), filter global, perhitungan KPI/kelengkapan/kader, grafik Chart.js, detail sasaran per view kategori, ekspor Excel (`xlsx.js`) & PDF (jsPDF + AutoTable) |
+| `src/vendor/` | Salinan lokal Chart.js, `xlsx.js`, `indicators.js`, jsPDF, jsPDF-AutoTable + lisensi |
+| `package.json` | Skrip `npm start` (Electron) dan `npm run dist` (electron-builder target **portable** Windows x64) |
+
+View Supabase khusus dashboard (ditambahkan di `supabase/schema.sql`, `grant select ... to anon, authenticated`):
+- `v_sasaran_pantau` — gabungan 5 kategori dengan kolom `kategori, nik, nama, no_kk, dusun, rt, posyandu, paud, nama_kpm, created_by_name, updated_by_name, created_at, updated_at, deleted` (hanya `deleted = false`).
+- `v_audit_log` — `id, store, row_key, action, kader_id, kader_name, record_updated_at, received_at` (tanpa payload mentah).
+
 ## 5. Modul pengujian & alat
 
 | Berkas | Fungsi |
@@ -154,6 +171,7 @@ Setiap halaman hanya berisi kerangka HTML + daftar skrip; konten dirender oleh `
 | `tests/cloud/tahun-pendataan.mjs` | Uji logika Tahun Pendataan (`get/setTahunPendataan`, `filterRowsByTahun`, `rowDataYear`, `prepareState` kursor tahun) dengan Node VM |
 | `tests/android/cdp.mjs` | Helper Chrome DevTools Protocol untuk HP via `adb forward` (eval, nav, shot, reload) |
 | `tests/android/console-log.mjs`, `LAPORAN.md` | Pemeriksaan konsol & laporan uji HP fisik |
+| `tests/admin/e2e.mjs` | Uji end-to-end Dashboard Pantau Admin di Chrome headless + server REST tiruan (10 pemeriksaan, termasuk ekspor Excel/PDF via jembatan desktop); `CAPTURE_GALERI=1` menghasilkan `docs/images/admin-*.png` |
 | `tools/build-supabase-schema.mjs` | Menyalin `supabase/schema.sql` ke `app/src/main/assets/js/supabase-schema.js` (jalankan ulang setiap kali skema berubah) |
 
 ## 6. Alur data ringkas
