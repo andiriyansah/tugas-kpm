@@ -137,6 +137,21 @@ function doPost(e) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     ensureAllSheets(ss);
 
+    // Dashboard Pantau Admin (baca-saja): tidak memerlukan/registrasi kader,
+    // cukup Kode Desa / Token yang sudah dicek di atas.
+    if (action === "dashboard") {
+      const dash = handleDashboard(ss);
+      return jsonOut({
+        ok: true,
+        dashboard: true,
+        sasaran: dash.sasaran,
+        pemantauan: dash.pemantauan,
+        status_sasaran: dash.status_sasaran,
+        audit_log: dash.audit_log,
+        synced_at: new Date().toISOString()
+      });
+    }
+
     const kaderCheck = verifyOrRegisterKader(ss, auth);
     if (!kaderCheck.ok) {
       return jsonOut({ ok: false, error: kaderCheck.error });
@@ -146,6 +161,7 @@ function doPost(e) {
       appendLog(ss, "ping", auth, { inserted: 0, updated: 0, skipped: 0, conflicts: 0 }, "Cek koneksi berhasil");
       return jsonOut({
         ok: true,
+        dashboard: true,
         message: "Terhubung ke spreadsheet \"" + ss.getName() + "\". Struktur tab siap digunakan.",
         synced_at: new Date().toISOString()
       });
@@ -340,6 +356,115 @@ function handlePush(ss, payload, auth, policy) {
   });
 
   return summary;
+}
+
+// Data untuk Dashboard Pantau Admin, dibentuk menyerupai view Supabase
+// (v_sasaran_pantau, v_pemantauan, v_status_sasaran, v_audit_log).
+function handleDashboard(ss) {
+  const data = handlePull(ss);
+  const categories = [
+    { store: "keluarga", label: "Keluarga Sasaran", key: "nik_kk", name: "nama_kk" },
+    { store: "anak", label: "Anak 0-59 Bulan", key: "nik", name: "nama" },
+    { store: "remaja", label: "Remaja Putri", key: "nik", name: "nama" },
+    { store: "catin", label: "Calon Pengantin", key: "nik", name: "nama" },
+    { store: "ibu", label: "Ibu Hamil & Nifas", key: "nik", name: "nama" }
+  ];
+  const sasaran = [];
+  categories.forEach(function (cat) {
+    (data[cat.store] || []).forEach(function (row) {
+      if (!row || String(row.status_data || "").toLowerCase() === "hapus") return;
+      const key = String(row[cat.key] || "").trim();
+      if (!key) return;
+      sasaran.push({
+        kategori: cat.label,
+        nik: key,
+        nama: String(row[cat.name] || ""),
+        no_kk: cat.store === "keluarga" ? key : String(row.no_kk || ""),
+        dusun: String(row.dusun || ""),
+        rt: String(row.rt || ""),
+        posyandu: String(row.posyandu || ""),
+        paud: cat.store === "anak" ? String(row.paud || "") : "",
+        nama_kpm: String(row.nama_kpm || ""),
+        created_by_name: String(row.created_by_name || ""),
+        updated_by_name: String(row.updated_by_name || ""),
+        created_at: String(row.created_at || row.updated_at || ""),
+        updated_at: String(row.updated_at || ""),
+        deleted: false
+      });
+    });
+  });
+  const pemantauan = (data.pemantauan || []).filter(function (row) {
+    return row && String(row.status_data || "").toLowerCase() !== "hapus";
+  }).map(function (row) {
+    return {
+      key: String(row.sync_key || [row.kategori || "", row.nik_sasaran || "", row.indikator_id || "", row.bulan_pemantauan || row.tgl_pemantauan || ""].join("|")),
+      kategori: String(row.kategori || ""),
+      nik_sasaran: String(row.nik_sasaran || ""),
+      indikator_id: String(row.indikator_id || ""),
+      jawaban: String(row.jawaban || ""),
+      periode: String(row.periode || ""),
+      bulan_pemantauan: String(row.bulan_pemantauan || ""),
+      tgl_pemantauan: String(row.tgl_pemantauan || ""),
+      nama_kpm: String(row.nama_kpm || ""),
+      created_by_name: String(row.created_by_name || ""),
+      updated_by_name: String(row.updated_by_name || ""),
+      updated_at: String(row.updated_at || ""),
+      deleted: false
+    };
+  });
+  const statusSasaran = (data.status_sasaran || []).filter(function (row) {
+    return row && String(row.status_data || "").toLowerCase() !== "hapus";
+  }).map(function (row) {
+    const kondisi = Array.isArray(row.kondisi) ? row.kondisi.join(", ") : String(row.kondisi || "");
+    return {
+      key: String(row.id || ""),
+      kategori: String(row.kategori || ""),
+      nik_sasaran: String(row.nik_sasaran || ""),
+      bulan_pemantauan: String(row.bulan_pemantauan || ""),
+      kondisi: kondisi,
+      nama_kpm: String(row.nama_kpm || ""),
+      created_by_name: String(row.created_by_name || ""),
+      updated_by_name: String(row.updated_by_name || ""),
+      updated_at: String(row.updated_at || ""),
+      deleted: false
+    };
+  });
+  return {
+    sasaran: sasaran,
+    pemantauan: pemantauan,
+    status_sasaran: statusSasaran,
+    audit_log: readAuditLog(ss)
+  };
+}
+
+// Audit log Google Sheets berupa ringkasan aktivitas sinkron (tab Log_Sinkron),
+// bukan riwayat per record seperti audit_log Supabase.
+function readAuditLog(ss) {
+  const sheet = ss.getSheetByName("Log_Sinkron");
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(String);
+  const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, headers.length).getValues();
+  const rows = [];
+  values.forEach(function (row, index) {
+    const obj = {};
+    headers.forEach(function (h, i) { if (h) obj[h] = row[i]; });
+    let waktu = obj.waktu;
+    if (waktu instanceof Date) waktu = waktu.toISOString();
+    else waktu = String(waktu || "");
+    const aksi = String(obj.aksi || "log");
+    const ringkas = "baru " + String(obj.baru || 0) + ", diperbarui " + String(obj.diperbarui || 0) + ", dilewati " + String(obj.dilewati || 0) + ", bentrok " + String(obj.bentrok || 0) + (obj.catatan ? " — " + obj.catatan : "");
+    rows.push({
+      id: index + 1,
+      store: "Log_Sinkron",
+      row_key: ringkas,
+      action: aksi,
+      kader_id: String(obj.kader_id || ""),
+      kader_name: String(obj.nama_kpm || ""),
+      record_updated_at: waktu,
+      received_at: waktu
+    });
+  });
+  return rows.reverse();
 }
 
 function handlePull(ss) {

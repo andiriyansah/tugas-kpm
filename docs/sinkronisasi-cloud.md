@@ -232,6 +232,26 @@ Response:
 `since` berikutnya; server harus mengembalikan baris dengan perubahan setelah
 `since` (atau yang belum pernah terlihat).
 
+### Dashboard Pantau Admin (baca-saja)
+
+Dashboard desktop admin (`dashboard-admin/`) mendukung ketiga penyedia:
+
+- **Supabase**: membaca view `v_sasaran_pantau`, `v_pemantauan`, `v_status_sasaran`, `v_audit_log` via PostgREST (anon/publishable key, `Range` 1000 baris/halaman).
+- **Google Sheets (Apps Script)**: `POST` body `{ "action": "dashboard", "auth": { "token": "<Kode Desa>", "pin": "...", "kader_id": "ADMIN-DASHBOARD", "nama_kpm": "Dashboard Admin" } }`. Respons: `{ ok: true, dashboard: true, sasaran: [...], pemantauan: [...], status_sasaran: [...], audit_log: [...] }`. Aksi `dashboard` tidak mendaftarkan kader baru; `ping` juga mengembalikan `dashboard: true` pada skrip terbaru. `audit_log` Google Sheets berasal dari ringkasan tab `Log_Sinkron` (`action`: `push`/`pull`/`ping`).
+- **REST kustom**: di samping endpoint sinkron yang ada, server harus menyediakan:
+  ```http
+  POST {base}/dashboard/data
+  Authorization: Bearer <token>   (atau header apikey, sesuai mode)
+  Content-Type: application/json
+
+  {}
+  ```
+  Respons sukses:
+  ```json
+  { "ok": true, "sasaran": [], "pemantauan": [], "status_sasaran": [], "audit_log": [] }
+  ```
+  Bentuk baris mengikuti kolom view Supabase di atas (`v_sasaran_pantau`, `v_pemantauan`, `v_status_sasaran`, `v_audit_log`). Jika `ok: false`, sertakan `error`/`message`.
+
 ## 5. Cara kerja sinkronisasi otomatis
 
 - Setiap `put`/`remove` pada store data sasaran (kecuali hasil pull/restore)

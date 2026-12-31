@@ -35,7 +35,7 @@
     loading: false,
     raw: { sasaran: [], pemantauan: [], status: [], audit: [] },
     filters: { tahun: "all", bulan: "all", kategori: "all", dusun: "all", rt: "all", posyandu: "all", kader: "all" },
-    ui: { sasaranSearch: "", auditStore: "all", auditAction: "all", auditSearch: "" },
+    ui: { sasaranSearch: "", sasaranKategori: "keluarga", pemantauanKategori: "keluarga", pemantauanSearch: "", pemantauanExpanded: "", auditStore: "all", auditAction: "all", auditSearch: "" },
     charts: []
   };
 
@@ -81,6 +81,137 @@
     return id;
   }
 
+  /* ------------------------------------------------- dropdown kustom */
+  function closeAllSelects(except) {
+    $$(".cselect-menu").forEach((menu) => {
+      if (menu === except) return;
+      menu.hidden = true;
+      const btn = menu.previousElementSibling;
+      if (btn && btn.setAttribute) btn.setAttribute("aria-expanded", "false");
+    });
+  }
+  function enhanceSelect(select) {
+    if (!select || select._cselectReady || select.closest("[data-cselect]")) return;
+    select._cselectReady = true;
+    const wrap = document.createElement("div");
+    wrap.className = "cselect";
+    wrap.setAttribute("data-cselect", "");
+    select.parentNode.insertBefore(wrap, select);
+    wrap.appendChild(select);
+    select.classList.add("cselect-native");
+    select.setAttribute("tabindex", "-1");
+    select.setAttribute("aria-hidden", "true");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "cselect-btn";
+    btn.setAttribute("aria-haspopup", "listbox");
+    btn.setAttribute("aria-expanded", "false");
+    const valueEl = document.createElement("span");
+    valueEl.className = "cselect-value";
+    btn.appendChild(valueEl);
+    const menu = document.createElement("div");
+    menu.className = "cselect-menu";
+    menu.setAttribute("role", "listbox");
+    menu.hidden = true;
+    wrap.appendChild(btn);
+    wrap.appendChild(menu);
+    function close() { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+    function sync() {
+      const opt = select.options[select.selectedIndex];
+      valueEl.textContent = opt ? opt.textContent : "";
+      btn.disabled = !!select.disabled;
+      btn.title = opt ? opt.textContent : "";
+      renderMenu();
+    }
+    function renderMenu() {
+      menu.innerHTML = Array.from(select.options).map((opt, index) =>
+        `<button type="button" class="cselect-option${opt.value === select.value ? " selected" : ""}" role="option" aria-selected="${opt.value === select.value ? "true" : "false"}" data-index="${index}"${opt.disabled ? " disabled" : ""}>${esc(opt.textContent)}</button>`
+      ).join("");
+      Array.from(menu.querySelectorAll(".cselect-option")).forEach((optionBtn) => {
+        optionBtn.addEventListener("click", function (event) {
+          event.stopPropagation();
+          const opt = select.options[Number(optionBtn.getAttribute("data-index"))];
+          if (!opt || opt.disabled) return;
+          if (select.value !== opt.value) {
+            select.value = opt.value;
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+          } else {
+            sync();
+          }
+          close();
+          btn.focus();
+        });
+      });
+    }
+    function open() {
+      closeAllSelects(menu);
+      renderMenu();
+      menu.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+      const selected = menu.querySelector(".cselect-option.selected:not([disabled])") || menu.querySelector(".cselect-option:not([disabled])");
+      if (selected) selected.focus({ preventScroll: true });
+    }
+    btn.addEventListener("click", function (event) {
+      event.stopPropagation();
+      if (btn.disabled) return;
+      if (menu.hidden) open(); else close();
+    });
+    btn.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        if (menu.hidden) open();
+      } else if (event.key === "Escape") {
+        close();
+      }
+    });
+    menu.addEventListener("keydown", function (event) {
+      const opts = Array.from(menu.querySelectorAll(".cselect-option:not([disabled])"));
+      const index = opts.indexOf(document.activeElement);
+      if (event.key === "ArrowDown") { event.preventDefault(); if (opts[Math.min(opts.length - 1, index + 1)]) opts[Math.min(opts.length - 1, index + 1)].focus(); }
+      else if (event.key === "ArrowUp") { event.preventDefault(); if (opts[Math.max(0, index - 1)]) opts[Math.max(0, index - 1)].focus(); }
+      else if (event.key === "Home") { event.preventDefault(); if (opts[0]) opts[0].focus(); }
+      else if (event.key === "End") { event.preventDefault(); if (opts[opts.length - 1]) opts[opts.length - 1].focus(); }
+      else if (event.key === "Escape") { event.preventDefault(); close(); btn.focus(); }
+      else if (event.key === "Tab") { close(); }
+    });
+    select.addEventListener("change", sync);
+    wrap.addEventListener("focusout", function (event) {
+      if (!wrap.contains(event.relatedTarget)) close();
+    });
+    select._cselectSync = sync;
+    sync();
+  }
+  function enhanceAllSelects(root) {
+    const scope = root || document;
+    if (scope.nodeType === 1 && scope.tagName === "SELECT") enhanceSelect(scope);
+    $$("select", scope).forEach(enhanceSelect);
+  }
+  document.addEventListener("click", function (event) {
+    if (!event.target || !event.target.closest || !event.target.closest(".cselect")) closeAllSelects();
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") closeAllSelects();
+  });
+  let selectObserverStarted = false;
+  function startSelectObserver() {
+    if (selectObserverStarted || typeof MutationObserver === "undefined") return;
+    selectObserverStarted = true;
+    const observer = new MutationObserver(function (mutations) {
+      mutations.forEach((mutation) => {
+        if (mutation.type === "attributes" && mutation.target.tagName === "SELECT" && mutation.target._cselectSync) {
+          mutation.target._cselectSync();
+          return;
+        }
+        if (mutation.addedNodes) {
+          mutation.addedNodes.forEach((node) => {
+            if (node.nodeType === 1) enhanceAllSelects(node);
+          });
+        }
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] });
+  }
+
   /* -------------------------------------------------------------- toast/modal */
   let toastTimer = null;
   function toast(message, type) {
@@ -95,7 +226,7 @@
   }
   function openModal(html, opts) {
     const root = $("#modal-root");
-    root.innerHTML = `<div class="modal-backdrop" data-modal-backdrop><section class="modal-card${opts && opts.wide ? " wide" : ""}" role="dialog" aria-modal="true">${html}</section></div>`;
+    root.innerHTML = `<div class="modal-backdrop${opts && opts.top ? " modal-top" : ""}" data-modal-backdrop><section class="modal-card${opts && opts.wide ? " wide" : ""}${opts && opts.className ? " " + opts.className : ""}" role="dialog" aria-modal="true">${html}</section></div>`;
     const backdrop = $("[data-modal-backdrop]", root);
     backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
     $$("[data-modal-close]", root).forEach((b) => b.addEventListener("click", closeModal));
@@ -103,16 +234,42 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
 
   /* ------------------------------------------------------------- konfigurasi */
+  const PROVIDER_LABELS = { supabase: "Supabase", gas: "Google Sheets", rest: "REST Kustom" };
+  const CONN_FIELDS = ["supabase_url", "supabase_anon_key", "url", "token", "pin", "rest_url", "rest_auth_mode", "rest_token"];
+
+  function normalizeConfig(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const cfg = { provider: String(raw.provider || "supabase").toLowerCase() };
+    if (["supabase", "gas", "rest"].indexOf(cfg.provider) < 0) cfg.provider = "supabase";
+    CONN_FIELDS.forEach((f) => { cfg[f] = String(raw[f] === undefined || raw[f] === null ? "" : raw[f]).trim(); });
+    // Kompatibilitas konfigurasi lama dashboard: { url, key } = Supabase.
+    if (!raw.provider && !cfg.supabase_url && !cfg.supabase_anon_key && raw.url && raw.key) {
+      cfg.supabase_url = String(raw.url || "").trim();
+      cfg.supabase_anon_key = String(raw.key || "").trim();
+      cfg.provider = "supabase";
+    }
+    cfg.supabase_url = normalizeBase(cfg.supabase_url);
+    cfg.rest_url = normalizeBase(cfg.rest_url);
+    cfg.url = cfg.url.trim();
+    cfg.rest_auth_mode = ["bearer", "apikey", "none"].indexOf(cfg.rest_auth_mode) >= 0 ? cfg.rest_auth_mode : "bearer";
+    return isConfigured(cfg) ? cfg : null;
+  }
+  function isConfigured(cfg) {
+    if (!cfg) return false;
+    if (cfg.provider === "supabase") return !!cfg.supabase_url && !!cfg.supabase_anon_key;
+    if (cfg.provider === "gas") return !!cfg.url && !!cfg.token;
+    if (cfg.provider === "rest") return !!cfg.rest_url;
+    return false;
+  }
   function getConfig() {
     try {
-      const parsed = JSON.parse(localStorage.getItem(CONFIG_KEY) || "null");
-      if (parsed && parsed.url && parsed.key) return { url: String(parsed.url), key: String(parsed.key) };
-    } catch (e) { /* abaikan */ }
-    return null;
+      return normalizeConfig(JSON.parse(localStorage.getItem(CONFIG_KEY) || "null"));
+    } catch (e) { return null; }
   }
   function saveConfig(cfg) {
-    localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
-    state.config = cfg;
+    const clean = normalizeConfig(cfg) || cfg;
+    localStorage.setItem(CONFIG_KEY, JSON.stringify(clean));
+    state.config = clean;
   }
   function clearConfig() {
     localStorage.removeItem(CONFIG_KEY);
@@ -132,26 +289,27 @@
     } catch (e) { return false; }
   }
 
-  async function httpRequest(cfg, path, options) {
-    const url = normalizeBase(cfg.url) + "/rest/v1/" + path;
-    const headers = Object.assign({
-      apikey: cfg.key,
-      Authorization: "Bearer " + cfg.key,
-      Accept: "application/json"
-    }, (options && options.headers) || {});
-    const method = (options && options.method) || "GET";
-    const body = options && options.body;
+  async function rawRequest(url, method, headers, body) {
     if (window.desktopBridge && typeof window.desktopBridge.request === "function") {
-      const res = await window.desktopBridge.request({ url, method, headers, body });
+      const res = await window.desktopBridge.request({ url, method: method || "GET", headers: headers || {}, body });
       if (res.error) throw new Error(res.error);
       return { status: res.status, ok: res.ok, text: res.text || "" };
     }
     try {
-      const res = await fetch(url, { method, headers, body });
+      const res = await fetch(url, { method: method || "GET", headers: headers || {}, body });
       return { status: res.status, ok: res.ok, text: await res.text() };
     } catch (error) {
       throw new Error("Tidak dapat terhubung ke server. Periksa URL, koneksi internet, dan kunci.");
     }
+  }
+  async function supabaseRequest(cfg, path, options) {
+    const url = normalizeBase(cfg.supabase_url) + "/rest/v1/" + path;
+    const headers = Object.assign({
+      apikey: cfg.supabase_anon_key,
+      Authorization: "Bearer " + cfg.supabase_anon_key,
+      Accept: "application/json"
+    }, (options && options.headers) || {});
+    return rawRequest(url, (options && options.method) || "GET", headers, options && options.body);
   }
   function apiErrorText(res) {
     let detail = "";
@@ -161,12 +319,37 @@
     } catch (e) { detail = String(res.text || "").slice(0, 160); }
     return detail ? detail + " (HTTP " + res.status + ")" : "HTTP " + res.status;
   }
-  async function testConnection(cfg) {
-    const res = await httpRequest(cfg, "v_sasaran_pantau?select=nik&limit=1");
-    if (res.ok) return { ok: true, message: "Terhubung ke Supabase. View dashboard tersedia." };
-    if (res.status === 404) return { ok: false, message: "Terhubung, tetapi view dashboard belum ada. Jalankan ulang supabase/schema.sql di SQL Editor Supabase." };
-    if (res.status === 401 || res.status === 403) return { ok: false, message: "Kunci ditolak server. Periksa anon/publishable key." };
-    return { ok: false, message: apiErrorText(res) };
+  function parseJsonResponse(res, label) {
+    let data;
+    try { data = JSON.parse(res.text || "{}"); } catch (e) { throw new Error("Balasan " + label + " tidak dapat dibaca."); }
+    if (!res.ok || data.ok === false) {
+      const msg = data && (data.error || data.message) ? (data.error || data.message) : apiErrorText(res);
+      throw new Error(msg);
+    }
+    return data;
+  }
+  function gasAuth(cfg) {
+    return {
+      token: cfg.token,
+      pin: cfg.pin || "",
+      kode_desa: cfg.url ? "" : cfg.kode_desa || "",
+      kader_id: "ADMIN-DASHBOARD",
+      nama_kpm: "Dashboard Admin"
+    };
+  }
+  async function gasPost(cfg, payload) {
+    const res = await rawRequest(cfg.url, "POST", { "Content-Type": "text/plain;charset=utf-8", Accept: "application/json" }, JSON.stringify(payload));
+    return parseJsonResponse(res, "Google Sheets");
+  }
+  function restHeaders(cfg) {
+    const headers = { "Content-Type": "application/json", Accept: "application/json" };
+    if (cfg.rest_auth_mode === "bearer" && cfg.rest_token) headers.Authorization = "Bearer " + cfg.rest_token;
+    if (cfg.rest_auth_mode === "apikey" && cfg.rest_token) headers.apikey = cfg.rest_token;
+    return headers;
+  }
+  async function restPost(cfg, path, payload) {
+    const res = await rawRequest(normalizeBase(cfg.rest_url) + path, "POST", restHeaders(cfg), JSON.stringify(payload || {}));
+    return parseJsonResponse(res, "REST kustom");
   }
 
   async function fetchAll(cfg, view, order, maxPages) {
@@ -177,7 +360,7 @@
       const from = page * pageSize;
       const to = from + pageSize - 1;
       const path = view + "?select=*" + (order ? "&order=" + order : "");
-      const res = await httpRequest(cfg, path, { headers: { Range: from + "-" + to, "Range-Unit": "items" } });
+      const res = await supabaseRequest(cfg, path, { headers: { Range: from + "-" + to, "Range-Unit": "items" } });
       if (!res.ok) throw new Error(apiErrorText(res));
       let rows;
       try { rows = JSON.parse(res.text || "[]"); } catch (e) { throw new Error("Balasan server tidak dapat dibaca."); }
@@ -188,7 +371,42 @@
     return all;
   }
 
+  async function testConnection(cfg) {
+    if (cfg.provider === "supabase") {
+      const res = await supabaseRequest(cfg, "v_sasaran_pantau?select=nik&limit=1");
+      if (res.ok) return { ok: true, message: "Terhubung ke Supabase. View dashboard tersedia." };
+      if (res.status === 404) return { ok: false, message: "Terhubung, tetapi view dashboard belum ada. Jalankan ulang supabase/schema.sql di SQL Editor Supabase." };
+      if (res.status === 401 || res.status === 403) return { ok: false, message: "Kunci ditolak server. Periksa anon/publishable key." };
+      return { ok: false, message: apiErrorText(res) };
+    }
+    if (cfg.provider === "gas") {
+      const data = await gasPost(cfg, { action: "ping", auth: gasAuth(cfg) });
+      if (!data.dashboard) return { ok: false, message: "Terhubung ke Google Sheets, tetapi skrip Apps Script belum mendukung dashboard. Tempel ulang kode terbaru dari Pengaturan Aplikasi Kader → Lihat Skrip Apps Script (atau docs/google-apps-script/Code.gs), lalu Deploy ulang." };
+      return { ok: true, message: "Terhubung ke Google Sheets (Apps Script). Data dashboard siap dibaca." };
+    }
+    await restPost(cfg, "/sync/ping", {});
+    return { ok: true, message: "Terhubung ke server REST kustom. Pastikan endpoint POST /dashboard/data tersedia (lihat dokumen)." };
+  }
+
   /* ------------------------------------------------------------- pemuatan data */
+  async function fetchDashboardData(cfg) {
+    if (cfg.provider === "supabase") {
+      const results = await Promise.all([
+        fetchAll(cfg, "v_sasaran_pantau", "updated_at.desc"),
+        fetchAll(cfg, "v_pemantauan", "updated_at.desc"),
+        fetchAll(cfg, "v_status_sasaran", "updated_at.desc"),
+        fetchAll(cfg, "v_audit_log", "received_at.desc", 3)
+      ]);
+      return { sasaran: results[0], pemantauan: results[1], status: results[2], audit: results[3] };
+    }
+    if (cfg.provider === "gas") {
+      const data = await gasPost(cfg, { action: "dashboard", auth: gasAuth(cfg) });
+      if (!data.dashboard) throw new Error("Skrip Apps Script belum mendukung dashboard. Tempel ulang kode terbaru (docs/google-apps-script/Code.gs) lalu Deploy ulang.");
+      return { sasaran: safeArr(data.sasaran), pemantauan: safeArr(data.pemantauan), status: safeArr(data.status_sasaran), audit: safeArr(data.audit_log) };
+    }
+    const data = await restPost(cfg, "/dashboard/data", {});
+    return { sasaran: safeArr(data.sasaran), pemantauan: safeArr(data.pemantauan), status: safeArr(data.status_sasaran), audit: safeArr(data.audit_log) };
+  }
   async function loadAll(silent) {
     if (!state.config) return;
     if (state.loading) return;
@@ -196,17 +414,11 @@
     if (!silent) renderLoading();
     try {
       const cfg = state.config;
-      const results = await Promise.all([
-        fetchAll(cfg, "v_sasaran_pantau", "updated_at.desc"),
-        fetchAll(cfg, "v_pemantauan", "updated_at.desc"),
-        fetchAll(cfg, "v_status_sasaran", "updated_at.desc"),
-        fetchAll(cfg, "v_audit_log", "received_at.desc", 3)
-      ]);
-      state.raw = { sasaran: results[0], pemantauan: results[1], status: results[2], audit: results[3] };
+      state.raw = await fetchDashboardData(cfg);
       state.loaded = true;
       state.loading = false;
       $("#filter-bar").hidden = state.tab === "koneksi";
-      updateConnBadge("on", "Terhubung · " + fmtNum(state.raw.sasaran.length) + " sasaran");
+      updateConnBadge("on", (PROVIDER_LABELS[cfg.provider] || "Terhubung") + " · " + fmtNum(state.raw.sasaran.length) + " sasaran");
       populateFilters();
       renderCurrent();
       if (!silent) toast("Data dimuat dari Supabase");
@@ -221,7 +433,7 @@
     $("#content").innerHTML = '<div class="card loading"><div class="spinner"></div><span>Memuat data dari Supabase...</span></div>';
   }
   function renderError(message) {
-    $("#content").innerHTML = `<div class="card"><span class="eyebrow">Gagal</span><h2>Data tidak dapat dimuat</h2><p class="muted">${esc(message)}</p><div class="form-actions"><button type="button" class="btn btn-primary" id="retry-load">Coba Lagi</button><button type="button" class="btn btn-secondary" data-goto-koneksi>Buka Koneksi Data</button></div></div>`;
+    $("#content").innerHTML = `<div class="card err-state"><span class="err-ico">!</span><h2>Data tidak dapat dimuat</h2><p class="muted">${esc(message)}</p><div class="form-actions"><button type="button" class="btn btn-primary" id="retry-load">Coba Lagi</button><button type="button" class="btn btn-secondary" data-goto-koneksi>Buka Koneksi Data</button></div></div>`;
     const retry = $("#retry-load");
     if (retry) retry.addEventListener("click", () => loadAll());
     const go = $("[data-goto-koneksi]");
@@ -249,28 +461,30 @@
   }
   function fillSelect(sel, options, value) {
     sel.innerHTML = options.map((o) => `<option value="${esc(o.value)}"${String(o.value) === String(value) ? " selected" : ""}>${esc(o.label)}</option>`).join("");
+    if (sel._cselectSync) sel._cselectSync();
   }
   function populateFilters() {
     const f = state.filters;
     const years = dataYears();
     if (f.tahun !== "all" && !years.includes(f.tahun)) f.tahun = currentYear();
     fillSelect($("#filter-tahun"), [{ value: "all", label: "Semua Tahun" }].concat(years.map((y) => ({ value: y, label: y }))), f.tahun);
-    const monthOpts = [{ value: "all", label: "Semua Bulan" }].concat(MONTHS.map((m, i) => ({ value: String(i + 1).padStart(2, "0"), label: m })));
+    const monthOpts = [{ value: "all", label: "Semua" }].concat(MONTHS.map((m, i) => ({ value: String(i + 1).padStart(2, "0"), label: m })));
     fillSelect($("#filter-bulan"), monthOpts, f.bulan);
     $("#filter-bulan").disabled = f.tahun === "all";
+    if ($("#filter-bulan")._cselectSync) $("#filter-bulan")._cselectSync();
     if (f.tahun === "all") f.bulan = "all";
-    const catOpts = [{ value: "all", label: "Semua Kategori" }].concat(CATS.map((c) => ({ value: c.code, label: c.label })));
+    const catOpts = [{ value: "all", label: "Semua" }].concat(CATS.map((c) => ({ value: c.code, label: c.label })));
     fillSelect($("#filter-kategori"), catOpts, f.kategori);
     const sasaran = state.raw.sasaran;
-    fillSelect($("#filter-dusun"), [{ value: "all", label: "Semua Dusun" }].concat(distinct(sasaran.map((r) => r.dusun)).map((v) => ({ value: v, label: v }))), f.dusun);
-    fillSelect($("#filter-rt"), [{ value: "all", label: "Semua RT" }].concat(distinct(sasaran.map((r) => r.rt)).map((v) => ({ value: v, label: v }))), f.rt);
-    fillSelect($("#filter-posyandu"), [{ value: "all", label: "Semua Posyandu" }].concat(distinct(sasaran.map((r) => r.posyandu)).map((v) => ({ value: v, label: v }))), f.posyandu);
+    fillSelect($("#filter-dusun"), [{ value: "all", label: "Semua" }].concat(distinct(sasaran.map((r) => r.dusun)).map((v) => ({ value: v, label: v }))), f.dusun);
+    fillSelect($("#filter-rt"), [{ value: "all", label: "Semua" }].concat(distinct(sasaran.map((r) => r.rt)).map((v) => ({ value: v, label: v }))), f.rt);
+    fillSelect($("#filter-posyandu"), [{ value: "all", label: "Semua" }].concat(distinct(sasaran.map((r) => r.posyandu)).map((v) => ({ value: v, label: v }))), f.posyandu);
     const kaderNames = distinct(
       sasaran.map((r) => r.created_by_name).concat(sasaran.map((r) => r.updated_by_name))
         .concat(state.raw.pemantauan.map((r) => r.created_by_name || r.nama_kpm))
         .concat(state.raw.status.map((r) => r.created_by_name || r.nama_kpm))
     );
-    fillSelect($("#filter-kader"), [{ value: "all", label: "Semua Kader" }].concat(kaderNames.map((v) => ({ value: v, label: v }))), f.kader);
+    fillSelect($("#filter-kader"), [{ value: "all", label: "Semua" }].concat(kaderNames.map((v) => ({ value: v, label: v }))), f.kader);
     $("#filter-reset").disabled = false;
   }
 
@@ -288,9 +502,10 @@
     if (k === "all") return true;
     return row.created_by_name === k || row.updated_by_name === k || row.nama_kpm === k;
   }
-  function targetDimMatches(row) {
+  function targetDimMatches(row, categoryOverride) {
     const f = state.filters;
-    if (f.kategori !== "all" && catCodeFromLabel(row.kategori) !== f.kategori) return false;
+    const kat = categoryOverride || f.kategori;
+    if (kat !== "all" && catCodeFromLabel(row.kategori) !== kat) return false;
     if (f.dusun !== "all" && String(row.dusun || "") !== f.dusun) return false;
     if (f.rt !== "all" && String(row.rt || "") !== f.rt) return false;
     if (f.posyandu !== "all" && String(row.posyandu || "") !== f.posyandu) return false;
@@ -308,6 +523,9 @@
   }
   function filteredSasaran(ignoreMonth) {
     return state.raw.sasaran.filter((r) => targetDimMatches(r) && periodMatches(monthOf(r.created_at), ignoreMonth));
+  }
+  function sasaranKategoriRows(code) {
+    return state.raw.sasaran.filter((r) => targetDimMatches(r, code) && periodMatches(monthOf(r.created_at), false));
   }
   function monitoringPeriod(row) {
     return monthOf(row.bulan_pemantauan || row.tgl_pemantauan || row.updated_at);
@@ -408,12 +626,12 @@
 
   /* ------------------------------------------------------------- navigasi */
   const TAB_META = {
-    ikhtisar: { title: "Ikhtisar", sub: "Ringkasan data sasaran dan pemantauan kader KPM di desa." },
-    sasaran: { title: "Data Sasaran", sub: "Daftar sasaran dari seluruh kader. Klik baris untuk melihat detail dan riwayat." },
-    pemantauan: { title: "Pemantauan", sub: "Kelengkapan pemantauan per kategori dan rekap jawaban indikator layanan." },
-    kader: { title: "Kader & Audit", sub: "Kontribusi tiap kader dan riwayat perubahan data (audit log)." },
-    ekspor: { title: "Ekspor", sub: "Unduh rekap dashboard ke Excel atau PDF sesuai filter aktif." },
-    koneksi: { title: "Koneksi Data", sub: "Hubungkan dashboard ke project Supabase desa Anda. Data tidak dikirim ke mana pun selain project tersebut." }
+    ikhtisar: { title: "Ikhtisar", sub: "Ringkasan data sasaran & pemantauan kader." },
+    sasaran: { title: "Data Sasaran", sub: "Daftar sasaran per kategori. Klik baris untuk detail & riwayat." },
+    pemantauan: { title: "Pemantauan", sub: "Kelengkapan & indikator layanan tiap sasaran per kategori." },
+    kader: { title: "Kader & Audit", sub: "Kontribusi kader dan riwayat perubahan data." },
+    ekspor: { title: "Ekspor", sub: "Unduh laporan Excel/PDF dengan format aplikasi kader." },
+    koneksi: { title: "Koneksi Data", sub: "Hubungkan ke Supabase, Google Sheets, atau REST kustom." }
   };
   function setTab(tab) {
     state.tab = tab;
@@ -438,7 +656,7 @@
     else if (state.tab === "ekspor") renderEkspor();
   }
   function renderWelcome() {
-    $("#content").innerHTML = `<div class="card welcome-empty"><span class="big">🏢</span><h2>Hubungkan ke data desa Anda</h2><p>Dashboard ini belum terhubung ke Supabase. Buka menu <strong>Koneksi Data</strong>, masukkan <em>Project URL</em> dan <em>anon/publishable key</em> dari project Supabase desa Anda, lalu muat data.</p><button type="button" class="btn btn-primary" id="welcome-connect">Buka Koneksi Data</button></div>`;
+    $("#content").innerHTML = `<div class="card welcome-empty"><div class="brand-mark big">KPM</div><h2>Hubungkan ke data desa Anda</h2><p>Pilih penyedia data di menu <strong>Koneksi Data</strong> (Supabase, Google Sheets, atau REST kustom), lalu muat data desa Anda.</p><button type="button" class="btn btn-primary" id="welcome-connect">Buka Koneksi Data</button></div>`;
     $("#welcome-connect").addEventListener("click", () => setTab("koneksi"));
   }
   function destroyCharts() {
@@ -508,23 +726,23 @@
       <div class="grid-2">
         <div class="card">
           <div class="card-head"><div><span class="eyebrow">KATEGORI</span><h2>Ringkasan per kategori</h2></div></div>
-          <div class="table-wrap"><table>
-            <thead><tr><th>Kategori</th><th class="num">Sasaran</th><th class="num">Layanan</th><th>Terpantau</th><th>Kelengkapan</th></tr></thead>
-            <tbody>${comp.map((c) => `<tr>
-              <td><span class="badge" style="background:${c.cat.color}22;color:${c.cat.color}">${esc(c.cat.label)}</span></td>
-              <td class="num">${fmtNum(c.total)}</td>
-              <td class="num">${fmtNum(c.layanan)}</td>
-              <td>${fmtNum(c.covered)}/${fmtNum(c.total)}</td>
-              <td><div style="display:flex;align-items:center;gap:8px"><div class="progress ${c.percent < 50 ? "warn" : ""}"><span style="width:${c.percent}%"></span></div><strong>${c.percent}%</strong></div></td>
-            </tr>`).join("")}</tbody>
-          </table></div>
+          <div class="summary-list">${comp.map((c) => `<div class="cat-summary">
+            <div class="cat-summary-top">
+              <span class="badge" style="background:${c.cat.color}22;color:${c.cat.color}">${esc(c.cat.label)}</span>
+              <div class="cat-progress"><div class="progress ${c.percent < 50 ? "warn" : ""}"><span style="width:${c.percent}%"></span></div><strong>${c.percent}%</strong></div>
+            </div>
+            <div class="cat-summary-sub"><span><strong>${fmtNum(c.total)}</strong> sasaran</span><span>·</span><span><strong>${fmtNum(c.layanan)}</strong> layanan</span><span>·</span><span><strong>${fmtNum(c.covered)}/${fmtNum(c.total)}</strong> terpantau</span></div>
+          </div>`).join("")}</div>
         </div>
         <div class="card">
           <div class="card-head"><div><span class="eyebrow">KADER</span><h2>Aktivitas kader teratas</h2></div></div>
-          ${kaderList.length ? `<div class="table-wrap"><table>
-            <thead><tr><th>Kader</th><th class="num">Sasaran baru</th><th class="num">Pemantauan</th><th>Aktivitas terakhir</th></tr></thead>
-            <tbody>${kaderList.slice(0, 8).map((k) => `<tr><td><strong>${esc(k.name)}</strong></td><td class="num">${fmtNum(k.baru)}</td><td class="num">${fmtNum(k.pemantauan)}</td><td>${esc(fmtDateTime(k.terakhir))}</td></tr>`).join("")}</tbody>
-          </table></div>` : '<p class="helper">Belum ada aktivitas kader pada filter ini.</p>'}
+          ${kaderList.length ? `<div class="summary-list">${kaderList.slice(0, 8).map((k) => `<div class="kader-summary">
+            <div class="kader-summary-top">
+              <strong>${esc(k.name)}</strong>
+              <span class="kader-stats"><span class="badge green">${fmtNum(k.baru)} sasaran baru</span><span class="badge blue">${fmtNum(k.pemantauan)} pemantauan</span></span>
+            </div>
+            <div class="kader-summary-sub">Aktivitas terakhir: ${esc(fmtDateTime(k.terakhir))}</div>
+          </div>`).join("")}</div>` : '<p class="helper">Belum ada aktivitas kader pada filter ini.</p>'}
         </div>
       </div>`;
     $("#content").innerHTML = html;
@@ -565,27 +783,50 @@
   }
 
   /* --------------------------------------------------------------- sasaran */
+  function activeSasaranKategori() {
+    if (state.filters.kategori !== "all") {
+      state.ui.sasaranKategori = state.filters.kategori;
+      return state.ui.sasaranKategori;
+    }
+    if (!CAT_BY_CODE[state.ui.sasaranKategori]) state.ui.sasaranKategori = "keluarga";
+    return state.ui.sasaranKategori;
+  }
   function renderSasaran() {
+    const active = activeSasaranKategori();
+    const tabs = CATS.map((cat) => {
+      const count = sasaranKategoriRows(cat.code).length;
+      return `<button type="button" class="subtab${cat.code === active ? " active" : ""}" data-sasaran-tab="${cat.code}"><span style="color:${cat.color}">●</span> ${esc(cat.label)} <span class="subtab-count">${fmtNum(count)}</span></button>`;
+    }).join("");
     $("#content").innerHTML = `<div class="card">
-      <div class="card-head"><div><span class="eyebrow">DATA SASARAN</span><h2>Daftar sasaran</h2><p>Klik salah satu baris untuk melihat detail lengkap dan riwayat pemantauan.</p></div></div>
+      <div class="card-head"><div><span class="eyebrow">DATA SASARAN</span><h2>Daftar sasaran per kategori</h2><p>Pilih tab kategori sasaran. Klik salah satu baris untuk melihat detail lengkap dan riwayat pemantauan.</p></div></div>
+      <div class="subtabs" role="tablist" aria-label="Kategori sasaran">${tabs}</div>
       <div class="search-row">
         <input type="search" id="sasaran-search" placeholder="Cari nama, NIK, No. KK, dusun..." value="${esc(state.ui.sasaranSearch)}">
         <span class="count-note" id="sasaran-count"></span>
       </div>
       <div class="table-wrap"><table>
-        <thead><tr><th>Nama</th><th>Kategori</th><th>NIK / No. KK</th><th>Dusun / RT</th><th>Posyandu</th><th>Kader</th><th>Dibuat</th></tr></thead>
+        <thead id="sasaran-thead"></thead>
         <tbody id="sasaran-tbody"></tbody>
       </table></div>
     </div>`;
+    $$("[data-sasaran-tab]").forEach((btn) => btn.addEventListener("click", () => {
+      state.ui.sasaranKategori = btn.getAttribute("data-sasaran-tab");
+      if (state.filters.kategori !== "all") {
+        state.filters.kategori = "all";
+        const sel = document.getElementById("filter-kategori");
+        if (sel) sel.value = "all";
+      }
+      renderCurrent();
+    }));
     updateSasaranTable();
     $("#sasaran-search").addEventListener("input", (e) => {
       state.ui.sasaranSearch = e.target.value;
       updateSasaranTable();
     });
   }
-  function sasaranSearchFiltered() {
+  function sasaranSearchFiltered(code) {
     const q = state.ui.sasaranSearch.trim().toLowerCase();
-    let rows = filteredSasaran();
+    let rows = sasaranKategoriRows(code);
     if (q) {
       rows = rows.filter((r) => [r.nama, r.nik, r.no_kk, r.dusun, r.rt, r.posyandu, r.paud, r.nama_kpm, r.created_by_name, r.updated_by_name]
         .some((v) => String(v || "").toLowerCase().includes(q)));
@@ -593,18 +834,28 @@
     return rows.sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
   }
   function updateSasaranTable() {
-    const rows = sasaranSearchFiltered();
-    const shown = rows.slice(0, 250);
-    $("#sasaran-count").textContent = rows.length ? `${fmtNum(rows.length)} sasaran${rows.length > shown.length ? " (menampilkan 250 teratas)" : ""}` : "";
+    const code = activeSasaranKategori();
+    const cat = CAT_BY_CODE[code];
+    const isFamily = code === "keluarga";
+    const thead = $("#sasaran-thead");
+    if (thead) {
+      thead.innerHTML = isFamily
+        ? '<tr><th>Nama Kepala Keluarga</th><th>Nomor KK</th><th>No. HP</th><th>Dusun / RT</th><th>Posyandu</th><th>Kader</th><th>Dibuat</th></tr>'
+        : '<tr><th>Nama</th><th>NIK</th><th>No. KK</th><th>Dusun / RT</th><th>Posyandu' + (code === "anak" ? " / PAUD" : "") + '</th><th>Kader</th><th>Dibuat</th></tr>';
+    }
+    const rows = sasaranSearchFiltered(code);
+    const shown = rows.slice(0, 100);
+    $("#sasaran-count").textContent = rows.length ? `${fmtNum(rows.length)} sasaran ${cat.label}${rows.length > shown.length ? " (menampilkan 100 teratas)" : ""}` : "";
     const tbody = $("#sasaran-tbody");
     if (!shown.length) {
-      tbody.innerHTML = '<tr><td colspan="7" class="empty-cell">Tidak ada sasaran yang cocok dengan filter/pencarian.</td></tr>';
+      tbody.innerHTML = `<tr><td colspan="7" class="empty-cell">Belum ada sasaran ${esc(cat.label)} yang cocok dengan filter/pencarian.</td></tr>`;
       return;
     }
     tbody.innerHTML = shown.map((r, index) => `<tr class="clickable" data-sasaran-index="${index}">
       <td><strong>${esc(r.nama || "-")}</strong></td>
-      <td>${esc(r.kategori || "-")}</td>
-      <td>${esc(r.kategori === "Keluarga Sasaran" ? r.no_kk : r.nik || "-")}</td>
+      ${isFamily
+        ? `<td>${esc(r.no_kk || "-")}</td><td>${esc(r.no_hp || "-")}</td>`
+        : `<td>${esc(r.nik || "-")}</td><td>${esc(r.no_kk || "-")}</td>`}
       <td>${esc(r.dusun || "-")}${r.rt ? " / RT " + esc(r.rt) : ""}</td>
       <td>${esc(r.posyandu || "-")}${r.paud ? "<br><small class=\"muted\">" + esc(r.paud) + "</small>" : ""}</td>
       <td>${esc(r.created_by_name || r.nama_kpm || "-")}</td>
@@ -612,53 +863,157 @@
     </tr>`).join("");
     $$("[data-sasaran-index]", tbody).forEach((tr) => tr.addEventListener("click", () => openSasaranDetail(shown[Number(tr.getAttribute("data-sasaran-index"))])));
   }
+  function formatDateValue(value) {
+    const text = String(value || "");
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+    if (!m) return text;
+    return m[3] + "/" + m[2] + "/" + m[1];
+  }
+  function monthText(month) {
+    const parts = String(month || "").split("-");
+    if (parts.length < 2) return month || "-";
+    return (MONTHS_SHORT[Number(parts[1]) - 1] || parts[1]) + " " + parts[0];
+  }
   async function openSasaranDetail(row) {
     const code = catCodeFromLabel(row.kategori);
     const cat = CAT_BY_CODE[code] || CATS[0];
     const keyField = code === "keluarga" ? "nik_kk" : "nik";
-    openModal(`<div class="modal-head"><div><span class="eyebrow">${esc(cat.label)}</span><h2>${esc(row.nama || "-")}</h2></div><button type="button" class="modal-close" data-modal-close aria-label="Tutup">✕</button></div><div class="loading"><div class="spinner"></div><span>Memuat detail...</span></div>`, { wide: true });
+    openModal('<div class="modal-head"><div><span class="eyebrow">' + esc(cat.label) + '</span><h2>Memuat detail...</h2></div><button type="button" class="modal-close" data-modal-close aria-label="Tutup">✕</button></div><div class="loading"><div class="spinner"></div><span>Memuat detail sasaran...</span></div>', { wide: true, top: true, className: "detail-modal" });
+    const detailCard = $("#modal-root .modal-card");
     let detail = null;
-    try {
-      const res = await httpRequest(state.config, `${cat.view}?select=*&${cat.keyCol}=eq.${encodeURIComponent(row.nik)}&limit=1`);
-      if (res.ok) { const arr = JSON.parse(res.text || "[]"); detail = Array.isArray(arr) ? arr[0] : null; }
-    } catch (e) { /* tampilkan bagian yang ada */ }
-    const pem = state.raw.pemantauan.filter((r) => catCodeFromLabel(r.kategori) === code && String(r.nik_sasaran) === String(row.nik)).sort((a, b) => String(monitoringPeriod(b)).localeCompare(String(monitoringPeriod(a))));
-    const st = state.raw.status.filter((r) => catCodeFromLabel(r.kategori) === code && String(r.nik_sasaran) === String(row.nik)).sort((a, b) => String(b.bulan_pemantauan || "").localeCompare(String(a.bulan_pemantauan || "")));
-    const fields = detail ? Object.keys(detail).filter((k) => detail[k] !== null && detail[k] !== "" && k !== "deleted") : Object.keys(row).filter((k) => row[k] !== null && row[k] !== "" && k !== "deleted");
-    const fieldHtml = (detail || row);
-    openModal(`<div class="modal-head"><div><span class="eyebrow">${esc(cat.label)}</span><h2>${esc(row.nama || "-")}</h2><p class="muted" style="margin:4px 0 0">${esc(row.dusun || "-")}${row.rt ? " · RT " + esc(row.rt) : ""}${row.posyandu ? " · " + esc(row.posyandu) : ""}</p></div><button type="button" class="modal-close" data-modal-close aria-label="Tutup">✕</button></div>
-      <dl class="detail-grid">${fields.map((k) => `<div><dt>${esc(FIELD_LABELS[k] || k.replace(/_/g, " "))}</dt><dd>${esc(typeof fieldHtml[k] === "object" ? JSON.stringify(fieldHtml[k]) : (String(k).includes("_at") ? fmtDateTime(fieldHtml[k]) : fieldHtml[k]))}</dd></div>`).join("")}</dl>
-      <div class="section-title" style="margin-bottom:8px"><h2>Riwayat pemantauan (${pem.length})</h2></div>
-      ${pem.length ? `<div class="table-wrap" style="margin-bottom:14px"><table><thead><tr><th>Bulan</th><th>Indikator</th><th>Jawaban</th><th>Dicatat oleh</th><th>Diperbarui</th></tr></thead><tbody>${pem.slice(0, 100).map((r) => `<tr><td>${esc(r.bulan_pemantauan || r.tgl_pemantauan || "-")}</td><td>${esc(indicatorName(code, r.indikator_id))}</td><td>${r.jawaban === "ya" ? '<span class="badge green">Ya</span>' : r.jawaban === "tidak" ? '<span class="badge red">Tidak</span>' : esc(r.jawaban || "-")}</td><td>${esc(r.created_by_name || r.nama_kpm || "-")}</td><td>${esc(fmtDateTime(r.updated_at))}</td></tr>`).join("")}</tbody></table></div>` : '<p class="helper" style="margin-bottom:14px">Belum ada catatan pemantauan untuk sasaran ini.</p>'}
-      <div class="section-title" style="margin-bottom:8px"><h2>Status kondisi (${st.length})</h2></div>
-      ${st.length ? `<div class="table-wrap"><table><thead><tr><th>Bulan</th><th>Kondisi</th><th>Diperbarui</th></tr></thead><tbody>${st.slice(0, 60).map((r) => `<tr><td>${esc(r.bulan_pemantauan || "-")}</td><td>${esc(r.kondisi || "-")}</td><td>${esc(fmtDateTime(r.updated_at))}</td></tr>`).join("")}</tbody></table></div>` : '<p class="helper">Belum ada status kondisi tercatat.</p>'}`, { wide: true });
+    if (state.config && state.config.provider === "supabase") {
+      try {
+        const res = await supabaseRequest(state.config, cat.view + "?select=*&" + cat.keyCol + "=eq." + encodeURIComponent(row.nik) + "&limit=1");
+        if (res.ok) { const arr = JSON.parse(res.text || "[]"); detail = Array.isArray(arr) ? arr[0] : null; }
+      } catch (e) { /* tampilkan bagian yang ada */ }
+    }
+    const source = detail || row;
+    const pem = state.raw.pemantauan.filter((r) => catCodeFromLabel(r.kategori) === code && String(r.nik_sasaran) === String(row.nik) && String(r.deleted) !== "true")
+      .sort((a, b) => String(monitoringPeriod(b)).localeCompare(String(monitoringPeriod(a))));
+    const st = state.raw.status.filter((r) => catCodeFromLabel(r.kategori) === code && String(r.nik_sasaran) === String(row.nik) && String(r.deleted) !== "true")
+      .sort((a, b) => String(b.bulan_pemantauan || "").localeCompare(String(a.bulan_pemantauan || "")));
+    const skip = ["kategori", "nama", "nama_kk", "dusun", "rt", "posyandu", "paud", "deleted", "created_by_name", "updated_by_name", "created_at", "updated_at", "key"];
+    const fieldKeys = Object.keys(source).filter((k) => skip.indexOf(k) < 0 && source[k] !== null && source[k] !== undefined && source[k] !== "");
+    const metaParts = [row.dusun, row.rt ? "RT " + row.rt : "", row.posyandu, row.paud].filter(Boolean);
+    const auditLine = "Dibuat oleh " + (source.created_by_name || source.nama_kpm || "-") + " · " + fmtDateTime(source.created_at) + "  |  Diubah oleh " + (source.updated_by_name || source.created_by_name || "-") + " · " + fmtDateTime(source.updated_at);
+    const LIMIT = 8;
+    const pemRows = pem.slice(0, LIMIT);
+    const stRows = st.slice(0, LIMIT);
+    function fieldValue(k, v) {
+      if (/_at$/.test(k)) return fmtDateTime(v);
+      if (/^tgl_|^tph$|^tpl$/.test(k)) return formatDateValue(v);
+      return typeof v === "object" ? JSON.stringify(v) : String(v);
+    }
+    const riwayatHtml = pem.length
+      ? '<table class="modal-table"><thead><tr><th>Bulan</th><th>Indikator</th><th>Jawaban</th><th>Dicatat Oleh</th><th>Diperbarui</th></tr></thead><tbody>' +
+        pemRows.map((r) => '<tr><td>' + esc(monthText(r.bulan_pemantauan || monthOf(r.tgl_pemantauan))) + '</td><td>' + esc(indicatorName(code, r.indikator_id)) + '</td><td>' +
+          (r.jawaban === "ya" ? '<span class="badge green">Ya</span>' : r.jawaban === "tidak" ? '<span class="badge red">Tidak</span>' : esc(r.jawaban || "-")) +
+          '</td><td>' + esc(r.created_by_name || r.nama_kpm || "-") + '</td><td>' + esc(fmtDateTime(r.updated_at)) + '</td></tr>').join("") +
+        '</tbody></table>' + (pem.length > LIMIT ? '<p class="detail-note">Menampilkan ' + LIMIT + ' terbaru dari ' + pem.length + ' catatan pemantauan.</p>' : "")
+      : '<p class="helper">Belum ada catatan pemantauan untuk sasaran ini.</p>';
+    const statusHtml = st.length
+      ? '<table class="modal-table"><thead><tr><th>Bulan</th><th>Kondisi</th><th>Diperbarui</th></tr></thead><tbody>' +
+        stRows.map((r) => '<tr><td>' + esc(monthText(r.bulan_pemantauan)) + '</td><td>' + esc(r.kondisi || "-") + '</td><td>' + esc(fmtDateTime(r.updated_at)) + '</td></tr>').join("") +
+        '</tbody></table>' + (st.length > LIMIT ? '<p class="detail-note">Menampilkan ' + LIMIT + ' terbaru dari ' + st.length + ' status.</p>' : "")
+      : '<p class="helper">Belum ada status kondisi tercatat.</p>';
+    const detailHtml = '<div class="modal-head"><div><span class="eyebrow">' + esc(cat.label) + '</span><h2>' + esc(row.nama || "-") + '</h2><p class="detail-meta">' + esc(metaParts.join(" · ") || "-") + '</p></div><button type="button" class="modal-close" data-modal-close aria-label="Tutup">✕</button></div>' +
+      '<div class="detail-info-grid">' + fieldKeys.map((k) => '<div class="detail-info-item"><span class="di-label">' + esc(FIELD_LABELS[k] || k.replace(/_/g, " ")) + '</span><span class="di-value">' + esc(fieldValue(k, source[k])) + '</span></div>').join("") + '</div>' +
+      '<p class="detail-audit-line">' + esc(auditLine) + '</p>' +
+      '<div class="detail-tabs" role="tablist"><button type="button" class="detail-tab active" data-detail-tab="riwayat">Riwayat Pemantauan <span class="subtab-count">' + pem.length + '</span></button><button type="button" class="detail-tab" data-detail-tab="status">Status Kondisi <span class="subtab-count">' + st.length + '</span></button></div>' +
+      '<div class="detail-panes">' +
+        '<div class="detail-pane" data-detail-pane="riwayat">' + riwayatHtml + '</div>' +
+        '<div class="detail-pane" data-detail-pane="status" hidden>' + statusHtml + '</div>' +
+      '</div>';
+    // Perbarui isi kartu modal yang sudah terbuka (tanpa menutup/membuka ulang modal)
+    // agar tidak ada kedipan animasi saat data selesai dimuat.
+    if (detailCard && document.body.contains(detailCard)) {
+      detailCard.classList.add("detail-modal");
+      detailCard.innerHTML = detailHtml;
+    } else {
+      openModal(detailHtml, { wide: true, top: true, className: "detail-modal" });
+    }
+    const root = $("#modal-root");
+    $$("[data-modal-close]", root).forEach((btn) => btn.addEventListener("click", closeModal));
+    $$("[data-detail-tab]", root).forEach((tabBtn) => tabBtn.addEventListener("click", () => {
+      const name = tabBtn.getAttribute("data-detail-tab");
+      $$("[data-detail-tab]", root).forEach((b) => b.classList.toggle("active", b === tabBtn));
+      $$("[data-detail-pane]", root).forEach((pane) => { pane.hidden = pane.getAttribute("data-detail-pane") !== name; });
+    }));
   }
 
   /* ------------------------------------------------------------ pemantauan */
-  function renderPemantauan() {
-    const sasaran = filteredSasaran();
-    const pem = filteredPemantauan();
-    const status = filteredStatus();
-    const comp = completeness(sasaran, pem, status);
-    const monitored = new Set();
-    pem.filter(hasValidAnswer).forEach((r) => monitored.add(catCodeFromLabel(r.kategori) + "|" + String(r.nik_sasaran)));
-    status.forEach((r) => monitored.add(catCodeFromLabel(r.kategori) + "|" + String(r.nik_sasaran)));
-    const missing = sasaran.filter((r) => !monitored.has(catCodeFromLabel(r.kategori) + "|" + String(r.nik))).sort((a, b) => String(a.kategori).localeCompare(String(b.kategori)) || String(a.nama).localeCompare(String(b.nama)));
-
-    const groups = new Map();
-    pem.filter(hasValidAnswer).forEach((r) => {
-      const code = catCodeFromLabel(r.kategori);
-      const key = code + "|" + String(r.indikator_id || "");
-      if (!groups.has(key)) groups.set(key, { code, id: r.indikator_id || "-", ya: 0, tidak: 0, sasaran: new Set() });
-      const g = groups.get(key);
-      if (r.jawaban === "ya") g.ya += 1; else g.tidak += 1;
-      g.sasaran.add(String(r.nik_sasaran));
+  function activePemantauanKategori() {
+    if (state.filters.kategori !== "all") {
+      state.ui.pemantauanKategori = state.filters.kategori;
+      return state.ui.pemantauanKategori;
+    }
+    if (!CAT_BY_CODE[state.ui.pemantauanKategori]) state.ui.pemantauanKategori = "keluarga";
+    return state.ui.pemantauanKategori;
+  }
+  function targetCondition(code, nik) {
+    const rows = state.raw.status.filter((r) => String(r.deleted) !== "true" && catCodeFromLabel(r.kategori) === code && String(r.nik_sasaran) === String(nik));
+    if (!rows.length) return "";
+    rows.sort((a, b) => String(b.bulan_pemantauan || "").localeCompare(String(a.bulan_pemantauan || "")));
+    return String(rows[0].kondisi || "");
+  }
+  function expectedIndicators(code, condition) {
+    let items = [];
+    if (window.EHDWIndicators && typeof window.EHDWIndicators.groups === "function") {
+      const grouped = window.EHDWIndicators.groups(code) || { items: [], conditional: {}, faseNifas: [] };
+      items = safeArr(grouped.items).slice();
+      const cond = String(condition || "").toLowerCase();
+      Object.keys(grouped.conditional || {}).forEach((key) => {
+        const k = key.toLowerCase();
+        const applicable = !!cond && (cond.includes(k) || ((k === "kekresti" || k === "resti") && /kek|resti/.test(cond)));
+        if (applicable) items = items.concat(safeArr(grouped.conditional[key]));
+      });
+      if (/nifas/.test(cond)) items = items.concat(safeArr(grouped.faseNifas));
+    }
+    const seen = {};
+    return items.filter((item) => {
+      if (!item || !item.id || seen[item.id]) return false;
+      seen[item.id] = true;
+      return true;
+    }).map((item) => ({ id: item.id, name: item.name || indicatorName(code, item.id), schedule: item.schedule || "" }));
+  }
+  function answersForTarget(code, nik, pemRows) {
+    const map = {};
+    pemRows.forEach((r) => {
+      if (catCodeFromLabel(r.kategori) !== code || String(r.nik_sasaran) !== String(nik)) return;
+      if (!hasValidAnswer(r)) return;
+      const id = String(r.indikator_id || "");
+      if (!id) return;
+      const prev = map[id];
+      if (!prev || String(r.updated_at || "") > String(prev.updated_at || "")) map[id] = r;
     });
-    const indikatorRows = Array.from(groups.values()).sort((a, b) => a.code.localeCompare(b.code) || indicatorName(a.code, a.id).localeCompare(indicatorName(b.code, b.id), "id"));
-
+    return map;
+  }
+  function targetIndicatorData(code, target, pemRows) {
+    const condition = targetCondition(code, target.nik);
+    const answers = answersForTarget(code, target.nik, pemRows);
+    let items = expectedIndicators(code, condition);
+    // Bila konfigurasi indikator tidak memuat id yang sudah dijawab, tetap tampilkan jawabannya.
+    Object.keys(answers).forEach((id) => {
+      if (!items.some((it) => it.id === id)) items.push({ id, name: indicatorName(code, id), schedule: "" });
+    });
+    const rows = items.map((item) => {
+      const answer = answers[item.id];
+      return { id: item.id, name: item.name, schedule: item.schedule, answer: answer ? answer.jawaban : "" };
+    });
+    const filled = rows.filter((r) => r.answer === "ya" || r.answer === "tidak").length;
+    return { condition, rows, filled, total: rows.length };
+  }
+  function renderPemantauan() {
+    const active = activePemantauanKategori();
+    const comp = completeness(filteredSasaran(), filteredPemantauan(), filteredStatus());
+    const tabs = CATS.map((cat) => {
+      const rows = sasaranKategoriRows(cat.code).length;
+      return `<button type="button" class="subtab${cat.code === active ? " active" : ""}" data-pemantauan-tab="${cat.code}"><span style="color:${cat.color}">●</span> ${esc(cat.label)} <span class="subtab-count">${fmtNum(rows)}</span></button>`;
+    }).join("");
     $("#content").innerHTML = `
       <div class="card">
-        <div class="card-head"><div><span class="eyebrow">KELENGKAPAN</span><h2>Kelengkapan pemantauan per kategori</h2><p>Sasaran dianggap terpantau bila memiliki minimal satu jawaban indikator atau status kondisi pada periode filter.</p></div></div>
+        <div class="card-head"><div><span class="eyebrow">PEMANTAUAN</span><h2>Pilih kategori sasaran</h2><p>Setiap kategori menampilkan indikator layanan yang sudah terisi dan belum untuk tiap sasaran pada periode filter.</p></div></div>
+        <div class="subtabs" role="tablist" aria-label="Kategori pemantauan">${tabs}</div>
         <div class="table-wrap"><table>
           <thead><tr><th>Kategori</th><th class="num">Total sasaran</th><th class="num">Terpantau</th><th class="num">Belum</th><th class="num">Layanan terisi</th><th>Kelengkapan</th></tr></thead>
           <tbody>${comp.map((c) => `<tr>
@@ -668,17 +1023,109 @@
           </tr>`).join("")}</tbody>
         </table></div>
       </div>
+      <div id="pemantauan-detail"></div>`;
+    $$("[data-pemantauan-tab]").forEach((btn) => btn.addEventListener("click", () => {
+      state.ui.pemantauanKategori = btn.getAttribute("data-pemantauan-tab");
+      state.ui.pemantauanExpanded = "";
+      if (state.filters.kategori !== "all") {
+        state.filters.kategori = "all";
+        const sel = document.getElementById("filter-kategori");
+        if (sel) sel.value = "all";
+      }
+      renderCurrent();
+    }));
+    renderPemantauanDetail(active);
+  }
+  function renderPemantauanDetail(code) {
+    const host = document.getElementById("pemantauan-detail");
+    if (!host) return;
+    const cat = CAT_BY_CODE[code];
+    const targets = sasaranKategoriRows(code).slice().sort((a, b) => String(a.nama || "").localeCompare(String(b.nama || ""), "id"));
+    const pem = filteredPemantauan().filter((r) => catCodeFromLabel(r.kategori) === code);
+    const q = state.ui.pemantauanSearch.trim().toLowerCase();
+    const shownTargets = q ? targets.filter((t) => [t.nama, t.nik, t.no_kk, t.dusun, t.rt, t.created_by_name].some((v) => String(v || "").toLowerCase().includes(q))) : targets;
+
+    // Rekap per indikator untuk kategori aktif: berapa sasaran Ya / Tidak / belum diisi.
+    const indicatorMap = new Map();
+    const targetData = new Map();
+    targets.forEach((t) => {
+      const data = targetIndicatorData(code, t, pem);
+      targetData.set(String(t.nik), data);
+      data.rows.forEach((row) => {
+        if (!indicatorMap.has(row.id)) indicatorMap.set(row.id, { id: row.id, name: row.name, ya: 0, tidak: 0, belum: 0, sasaran: 0 });
+        const g = indicatorMap.get(row.id);
+        g.sasaran += 1;
+        if (row.answer === "ya") g.ya += 1;
+        else if (row.answer === "tidak") g.tidak += 1;
+        else g.belum += 1;
+      });
+    });
+    const indicatorRows = Array.from(indicatorMap.values()).sort((a, b) => a.name.localeCompare(b.name, "id"));
+
+    const totalInd = Array.from(targetData.values()).reduce((acc, d) => ({ filled: acc.filled + d.filled, total: acc.total + d.total }), { filled: 0, total: 0 });
+    host.innerHTML = `
       <div class="card">
-        <div class="card-head"><div><span class="eyebrow">BELUM LENGKAP</span><h2>Sasaran belum terpantau (${fmtNum(missing.length)})</h2><p>${missing.length > 150 ? "Menampilkan 150 teratas. Persempit filter atau ekspor untuk daftar lengkap." : "Sasaran yang belum memiliki catatan pemantauan/status pada periode filter."}</p></div></div>
-        ${missing.length ? `<div class="table-wrap"><table><thead><tr><th>Nama</th><th>Kategori</th><th>NIK / No. KK</th><th>Dusun / RT</th><th>Kader</th></tr></thead><tbody>${missing.slice(0, 150).map((r) => `<tr><td><strong>${esc(r.nama || "-")}</strong></td><td>${esc(r.kategori || "-")}</td><td>${esc(r.kategori === "Keluarga Sasaran" ? r.no_kk : r.nik || "-")}</td><td>${esc(r.dusun || "-")}${r.rt ? " / RT " + esc(r.rt) : ""}</td><td>${esc(r.created_by_name || r.nama_kpm || "-")}</td></tr>`).join("")}</tbody></table></div>` : '<p class="helper">Semua sasaran pada filter ini sudah memiliki catatan pemantauan. 🎉</p>'}
+        <div class="card-head"><div><span class="eyebrow">${esc(cat.label.toUpperCase())}</span><h2>Indikator layanan tiap sasaran (${fmtNum(targets.length)} sasaran)</h2><p>Klik <strong>Lihat indikator</strong> pada baris sasaran untuk melihat indikator yang sudah terisi (Ya/Tidak) dan yang belum diisi pada periode filter. Total indikator terisi: ${fmtNum(totalInd.filled)}/${fmtNum(totalInd.total)}.</p></div></div>
+        <div class="search-row">
+          <input type="search" id="pemantauan-search" placeholder="Cari nama, NIK, No. KK, dusun..." value="${esc(state.ui.pemantauanSearch)}">
+          <span class="count-note">${fmtNum(shownTargets.length)} sasaran ${esc(cat.label)}</span>
+        </div>
+        <div class="table-wrap"><table class="monitor-table">
+          <colgroup><col style="width:22%"><col style="width:18%"><col style="width:18%"><col style="width:12%"><col style="width:16%"><col style="width:14%"></colgroup>
+          <thead><tr><th>Nama</th><th>NIK / No. KK</th><th>Dusun / RT</th><th>Kondisi</th><th class="num">Indikator terisi</th><th>Aksi</th></tr></thead>
+          <tbody>${shownTargets.length ? shownTargets.slice(0, 100).map((t) => {
+            const data = targetData.get(String(t.nik));
+            const key = code + "|" + String(t.nik);
+            const expanded = state.ui.pemantauanExpanded === key;
+            const pct = data.total ? Math.round((data.filled / data.total) * 100) : 0;
+            const main = `<tr class="clickable" data-pem-toggle="${esc(key)}" aria-expanded="${expanded ? "true" : "false"}">
+              <td><strong>${esc(t.nama || "-")}</strong></td>
+              <td>${esc(t.nik || "-")}<br><small class="muted">${esc(code === "keluarga" ? "" : "KK " + (t.no_kk || "-"))}</small></td>
+              <td>${esc(t.dusun || "-")}${t.rt ? " / RT " + esc(t.rt) : ""}</td>
+              <td>${data.condition ? esc(data.condition) : '<span class="muted">Belum dinilai</span>'}</td>
+              <td class="num"><div style="display:flex;align-items:center;justify-content:flex-end;gap:8px"><div class="progress ${pct < 50 ? "warn" : ""}" style="min-width:70px"><span style="width:${pct}%"></span></div><strong>${data.filled}/${data.total}</strong></div></td>
+              <td><button type="button" class="btn btn-sm btn-secondary" data-pem-toggle="${esc(key)}">${expanded ? "Tutup" : "Lihat indikator"}</button></td>
+            </tr>`;
+            const detail = `<tr class="indikator-detail-row" data-pem-detail="${esc(key)}"${expanded ? "" : " hidden"}><td colspan="6"><div class="indikator-panel">
+              ${data.rows.length ? `<div class="indikator-chips">${data.rows.map((r) => `<span class="ind-chip ${r.answer === "ya" ? "ya" : r.answer === "tidak" ? "tidak" : "belum"}">${r.answer === "ya" ? "✓ Ya" : r.answer === "tidak" ? "✕ Tidak" : "○ Belum diisi"} · ${esc(r.name)}</span>`).join("")}</div>` : '<p class="helper">Tidak ada indikator terkonfigurasi untuk sasaran ini.</p>'}
+              <p class="helper" style="margin:8px 0 0">Terisi ${data.filled} dari ${data.total} indikator pada periode filter (${esc(filterSummaryText())}).</p>
+            </div></td></tr>`;
+            return main + detail;
+          }).join("") : '<tr><td colspan="6" class="empty-cell">Belum ada sasaran pada kategori ini untuk filter/pencarian.</td></tr>'}</tbody>
+        </table></div>
       </div>
       <div class="card">
-        <div class="card-head"><div><span class="eyebrow">INDIKATOR</span><h2>Rekap jawaban indikator layanan</h2><p>Jumlah jawaban Ya/Tidak per indikator pada periode filter.</p></div></div>
-        ${indikatorRows.length ? `<div class="table-wrap"><table><thead><tr><th>Kategori</th><th>Indikator</th><th class="num">Ya</th><th class="num">Tidak</th><th class="num">Sasaran</th><th>Persentase Ya</th></tr></thead><tbody>${indikatorRows.map((g) => {
-          const total = g.ya + g.tidak; const pct = total ? Math.round((g.ya / total) * 100) : 0;
-          return `<tr><td>${esc((CAT_BY_CODE[g.code] || {}).label || g.code)}</td><td>${esc(indicatorName(g.code, g.id))}</td><td class="num">${fmtNum(g.ya)}</td><td class="num">${fmtNum(g.tidak)}</td><td class="num">${fmtNum(g.sasaran.size)}</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress ${pct < 50 ? "warn" : ""}"><span style="width:${pct}%"></span></div><strong>${pct}%</strong></div></td></tr>`;
-        }).join("")}</tbody></table></div>` : '<p class="helper">Belum ada jawaban indikator pada periode filter.</p>'}
+        <div class="card-head"><div><span class="eyebrow">REKAP INDIKATOR</span><h2>Indikator terisi &amp; belum — ${esc(cat.label)}</h2><p>Jumlah sasaran yang sudah dijawab Ya, Tidak, atau belum diisi untuk tiap indikator layanan pada periode filter.</p></div></div>
+        ${indicatorRows.length ? `<div class="table-wrap"><table><thead><tr><th>Indikator</th><th class="num">Ya</th><th class="num">Tidak</th><th class="num">Belum diisi</th><th class="num">Sasaran</th><th>Terisi</th></tr></thead><tbody>${indicatorRows.map((g) => {
+          const filled = g.ya + g.tidak; const pct = g.sasaran ? Math.round((filled / g.sasaran) * 100) : 0;
+          return `<tr><td>${esc(g.name)}</td><td class="num">${fmtNum(g.ya)}</td><td class="num">${fmtNum(g.tidak)}</td><td class="num">${fmtNum(g.belum)}</td><td class="num">${fmtNum(g.sasaran)}</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress ${pct < 50 ? "warn" : ""}"><span style="width:${pct}%"></span></div><strong>${pct}%</strong></div></td></tr>`;
+        }).join("")}</tbody></table></div>` : '<p class="helper">Belum ada indikator untuk kategori ini.</p>'}
       </div>`;
+    const search = $("#pemantauan-search");
+    if (search) search.addEventListener("input", (e) => {
+      state.ui.pemantauanSearch = e.target.value;
+      renderPemantauanDetail(code);
+      const again = $("#pemantauan-search");
+      if (again) { again.focus(); const v = again.value; again.value = ""; again.value = v; }
+    });
+    $$("[data-pem-toggle]", host).forEach((el) => el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      togglePemDetail(el.getAttribute("data-pem-toggle"));
+    }));
+  }
+  // Buka/tutup panel indikator langsung di DOM (tanpa render ulang) agar halaman tidak bergeser.
+  function togglePemDetail(key) {
+    const host = document.getElementById("pemantauan-detail");
+    if (!host) return;
+    const nextOpen = state.ui.pemantauanExpanded !== key;
+    state.ui.pemantauanExpanded = nextOpen ? key : "";
+    const detailRow = Array.from(host.querySelectorAll(".indikator-detail-row")).find((row) => row.getAttribute("data-pem-detail") === key);
+    if (detailRow) detailRow.hidden = !nextOpen;
+    host.querySelectorAll("[data-pem-toggle]").forEach((el) => {
+      if (el.getAttribute("data-pem-toggle") !== key) return;
+      if (el.tagName === "TR") el.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+      else el.textContent = nextOpen ? "Tutup" : "Lihat indikator";
+    });
   }
 
   /* ------------------------------------------------------------ kader/audit */
@@ -690,22 +1137,21 @@
     const audit = filteredAudit();
     const stores = distinct(state.raw.audit.map((r) => r.store));
     const storeOptions = [{ value: "all", label: "Semua data" }].concat(stores.map((s) => ({ value: s, label: s })));
+    const ACT_LABELS = { insert: "Tambah (insert)", update: "Ubah (update)", delete: "Hapus (delete)", push: "Sinkron push", pull: "Tarik pull", ping: "Cek koneksi (ping)" };
+    const actions = distinct(state.raw.audit.map((r) => r.action));
+    if (state.ui.auditAction !== "all" && !actions.includes(state.ui.auditAction)) state.ui.auditAction = "all";
+    const actionOptions = [{ value: "all", label: "Semua aksi" }].concat(actions.map((a) => ({ value: a, label: ACT_LABELS[a] || a })));
     $("#content").innerHTML = `
       <div class="card">
         <div class="card-head"><div><span class="eyebrow">KADER</span><h2>Kontribusi kader</h2><p>Dihitung dari jejak pembuat/pengubah data pada periode filter. "Diubah" = perubahan oleh kader selain pembuat awal.</p></div></div>
         ${stats.length ? `<div class="table-wrap"><table><thead><tr><th>Kader</th><th class="num">Sasaran baru</th><th class="num">Sasaran diubah</th><th class="num">Pemantauan</th><th class="num">Status</th><th>Aktivitas terakhir</th></tr></thead><tbody>${stats.map((k) => `<tr><td><strong>${esc(k.name)}</strong></td><td class="num">${fmtNum(k.baru)}</td><td class="num">${fmtNum(k.diubah)}</td><td class="num">${fmtNum(k.pemantauan)}</td><td class="num">${fmtNum(k.status)}</td><td>${esc(fmtDateTime(k.terakhir))}</td></tr>`).join("")}</tbody></table></div>` : '<p class="helper">Belum ada aktivitas kader pada filter ini.</p>'}
       </div>
       <div class="card">
-        <div class="card-head"><div><span class="eyebrow">AUDIT LOG</span><h2>Riwayat perubahan data</h2><p>Maksimal 1.000 aktivitas terbaru dari server (diambil 3.000 terakhir sebelum difilter).</p></div></div>
+        <div class="card-head"><div><span class="eyebrow">AUDIT LOG</span><h2>Riwayat perubahan data</h2><p>Menampilkan hingga 200 aktivitas terbaru sesuai filter.</p></div></div>
         <div class="search-row">
           <input type="search" id="audit-search" placeholder="Cari kunci data atau nama kader..." value="${esc(state.ui.auditSearch)}">
           <select id="audit-store">${storeOptions.map((o) => `<option value="${esc(o.value)}"${o.value === state.ui.auditStore ? " selected" : ""}>${esc(o.label)}</option>`).join("")}</select>
-          <select id="audit-action">
-            <option value="all"${state.ui.auditAction === "all" ? " selected" : ""}>Semua aksi</option>
-            <option value="insert"${state.ui.auditAction === "insert" ? " selected" : ""}>Tambah (insert)</option>
-            <option value="update"${state.ui.auditAction === "update" ? " selected" : ""}>Ubah (update)</option>
-            <option value="delete"${state.ui.auditAction === "delete" ? " selected" : ""}>Hapus (delete)</option>
-          </select>
+          <select id="audit-action">${actionOptions.map((o) => `<option value="${esc(o.value)}"${o.value === state.ui.auditAction ? " selected" : ""}>${esc(o.label)}</option>`).join("")}</select>
           <span class="count-note" id="audit-count"></span>
         </div>
         <div class="table-wrap"><table>
@@ -719,7 +1165,7 @@
     $("#audit-action").addEventListener("change", (e) => { state.ui.auditAction = e.target.value; updateAuditTable(); });
   }
   function updateAuditTable() {
-    const rows = filteredAudit().slice(0, 1000);
+    const rows = filteredAudit().slice(0, 200);
     $("#audit-count").textContent = rows.length ? fmtNum(rows.length) + " aktivitas" : "";
     const tbody = $("#audit-tbody");
     if (!rows.length) { tbody.innerHTML = '<tr><td colspan="6" class="empty-cell">Tidak ada aktivitas audit yang cocok.</td></tr>'; return; }
@@ -734,63 +1180,132 @@
   }
 
   /* ---------------------------------------------------------------- ekspor */
+  const EXPORT_CATEGORIES = {
+    keluarga: { title: "Keluarga Sasaran", store: "keluarga", key: "nik_kk", name: "nama_kk", form: "keluarga", color: "#3fa65a" },
+    anak: { title: "Anak 0-59 Bulan", store: "anak", key: "nik", name: "nama", form: "anak", color: "#4d8ee8" },
+    remaja: { title: "Remaja Putri", store: "remaja", key: "nik", name: "nama", form: "remaja", color: "#e3a21a" },
+    catin: { title: "Calon Pengantin", store: "catin", key: "nik", name: "nama", form: "catin", color: "#9b6ee8" },
+    ibu: { title: "Ibu Hamil & Nifas", store: "ibu", key: "nik", name: "nama", form: "ibu", color: "#e2685a" }
+  };
+  const EXPORT_CATEGORY_VIEWS = { keluarga: "v_keluarga", anak: "v_anak", remaja: "v_remaja", catin: "v_catin", ibu: "v_ibu" };
+  let exportApiCache = null;
+
+  function exportConditionValues(value) {
+    if (Array.isArray(value)) return value.filter(Boolean);
+    return String(value || "").split(/ \+ | \| /).filter(Boolean);
+  }
+  function exportConditionForMonth(kind, target, month, statusRows) {
+    const key = kind === "keluarga" ? (target.nik_kk || target.nik) : target.nik;
+    const rows = safeArr(statusRows).filter((r) => String(r.deleted) !== "true" && catCodeFromLabel(r.kategori) === kind &&
+      String(r.nik_sasaran) === String(key) && String(r.bulan_pemantauan || "") <= String(month || "9999-99"));
+    rows.sort((a, b) => String(a.bulan_pemantauan || "").localeCompare(String(b.bulan_pemantauan || "")));
+    if (rows.length) return String(rows[rows.length - 1].kondisi || "");
+    if (kind === "catin") return "Normal";
+    return target.kondisi ? String(target.kondisi) : "Belum dinilai";
+  }
+  function exportQuarterMonths(month) {
+    const match = /^(\d{4})-(\d{2})$/.exec(String(month || ""));
+    if (!match) return [];
+    const start = (Math.ceil(Number(match[2]) / 3) - 1) * 3 + 1;
+    return [0, 1, 2].map((i) => match[1] + "-" + String(start + i).padStart(2, "0"));
+  }
+  function exportPeriodMonths(month) {
+    const match = /^(\d{4})-(\d{2})$/.exec(String(month || ""));
+    if (!match) return [];
+    const start = Number(match[2]) <= 6 ? 1 : 7;
+    return [0, 1, 2, 3, 4, 5].map((i) => match[1] + "-" + String(start + i).padStart(2, "0"));
+  }
+  // Memakai mesin ekspor yang sama dengan aplikasi kader (export-data.js + pdf.js + xlsx.js)
+  // agar bentuk berkas Excel/PDF dashboard serupa dengan hasil ekspor kader.
+  function exportApi() {
+    if (exportApiCache) return exportApiCache;
+    if (!window.EHDWExportData || typeof window.EHDWExportData.create !== "function") {
+      throw new Error("Modul data laporan tidak ditemukan (vendor/export-data.js).");
+    }
+    exportApiCache = window.EHDWExportData.create({
+      categories: EXPORT_CATEGORIES,
+      monthsShort: MONTHS_SHORT,
+      targetKey: (kind, row) => (kind === "keluarga" ? (row.nik_kk || row.nik) : row.nik),
+      monthLabel: (month) => { const parts = String(month || "").split("-"); return (MONTHS_SHORT[Number(parts[1]) - 1] || "") + " " + parts[0]; },
+      monitoringMonth: (row) => row.bulan_pemantauan || String(row.tgl_pemantauan || "").slice(0, 7),
+      conditionForMonth: exportConditionForMonth,
+      conditionValues: exportConditionValues,
+      conditionFallback: (kind) => (kind === "ibu" || kind === "catin" ? "Normal" : "Belum dinilai"),
+      allIndicatorItems: (kind) => (window.EHDWIndicators && typeof window.EHDWIndicators.allItems === "function" ? window.EHDWIndicators.allItems(kind) : []),
+      ibuMonitoringExpired: () => false,
+      targetFinished: () => false,
+      quarterMonths: exportQuarterMonths,
+      periodMonths: exportPeriodMonths
+    });
+    return exportApiCache;
+  }
+  async function loadExportSource() {
+    const selected = filteredSasaran();
+    const selectedKeys = new Set(selected.map((r) => catCodeFromLabel(r.kategori) + "|" + String(r.nik)));
+    const data = { keluarga: [], anak: [], remaja: [], catin: [], ibu: [] };
+    if (state.config.provider === "supabase") {
+      // Ambil isian lengkap tiap kategori dari view Supabase agar kolom laporan sama dengan aplikasi kader.
+      const results = await Promise.all(CATS.map((cat) => fetchAll(state.config, EXPORT_CATEGORY_VIEWS[cat.code], "updated_at.desc")));
+      CATS.forEach((cat, idx) => {
+        const keyField = cat.code === "keluarga" ? "nik_kk" : "nik";
+        data[cat.code] = safeArr(results[idx]).filter((row) => String(row.deleted) !== "true" && selectedKeys.has(cat.code + "|" + String(row[keyField]))).map((row) => {
+          const rec = Object.assign({}, row);
+          rec[keyField] = row[keyField];
+          return rec;
+        });
+      });
+    } else {
+      // Google Sheets / REST: gunakan kolom yang tersedia dari data dashboard.
+      selected.forEach((r) => {
+        const code = catCodeFromLabel(r.kategori);
+        if (!data[code]) return;
+        const common = { dusun: r.dusun || "", rt: r.rt || "", posyandu: r.posyandu || "", nama_kpm: r.nama_kpm || "",
+          created_at: r.created_at || "", updated_at: r.updated_at || "", created_by_name: r.created_by_name || "", updated_by_name: r.updated_by_name || "" };
+        if (code === "keluarga") data.keluarga.push(Object.assign({ nik_kk: r.nik, nama_kk: r.nama }, common));
+        else data[code].push(Object.assign({ nik: r.nik, no_kk: r.no_kk || "", nama: r.nama, paud: code === "anak" ? (r.paud || "") : "" }, common));
+      });
+    }
+    return { data, monitoring: filteredPemantauan().map((r) => Object.assign({}, r)), statusRows: filteredStatus().map((r) => Object.assign({}, r)) };
+  }
+  function exportPeriodParams() {
+    const f = state.filters;
+    const selectedMonths = f.tahun !== "all" && f.bulan !== "all" ? [f.tahun + "-" + f.bulan] : [];
+    return { selectedMonths, allMonths: selectedMonths.length === 0, kinds: f.kategori !== "all" ? [f.kategori] : null };
+  }
+  function exportFileName(type, selectedMonths, allMonths, ext) {
+    const api = exportApi();
+    const reportName = type === "monitoring" ? "Hasil Pemantauan" : "Data Sasaran";
+    const f = state.filters;
+    const scopeName = f.kategori !== "all" && EXPORT_CATEGORIES[f.kategori] ? "_" + api.fileNamePart(EXPORT_CATEGORIES[f.kategori].title) : "";
+    return "ADMIN DESA_" + reportName + scopeName + "_(" + api.monthFileLabel(selectedMonths, allMonths) + ")." + ext;
+  }
   function renderEkspor() {
-    const sasaran = filteredSasaran();
-    const pem = filteredPemantauan();
-    const audit = filteredAudit();
+    const type = state.ui.exportType || "targets";
     $("#content").innerHTML = `
       <div class="card">
-        <div class="card-head"><div><span class="eyebrow">EKSPOR DATA</span><h2>Unduh rekap dashboard</h2><p>Filter aktif: ${esc(filterSummaryText())}</p></div></div>
-        <p class="helper">Isi ekspor: <strong>Ikhtisar</strong> (ringkasan &amp; kelengkapan per kategori), <strong>Sasaran</strong> (${fmtNum(sasaran.length)} baris), <strong>Pemantauan</strong> (${fmtNum(pem.length)} baris), <strong>Kader</strong>, dan <strong>Audit</strong> (${fmtNum(Math.min(audit.length, 2000))} aktivitas terbaru). Berkas disimpan ke komputer melalui dialog Simpan.</p>
+        <div class="card-head"><div><span class="eyebrow">EKSPOR DATA</span><h2>Cetak Laporan</h2><p>Format Excel/PDF sama seperti ekspor aplikasi kader (lembar per kategori, kop laporan &amp; tanda tangan).</p></div></div>
+        <div class="form-grid" style="max-width:none">
+          <div class="field" style="max-width:420px">
+            <label for="export-type">Jenis Laporan</label>
+            <select id="export-type">
+              <option value="targets"${type === "targets" ? " selected" : ""}>Data Sasaran</option>
+              <option value="monitoring"${type === "monitoring" ? " selected" : ""}>Hasil Pemantauan</option>
+            </select>
+          </div>
+        </div>
+        <p class="helper" style="margin-top:8px">Filter aktif: <strong>${esc(filterSummaryText())}</strong>. Kategori &amp; periode mengikuti filter di atas.</p>
         <div class="form-actions" style="margin-top:14px">
-          <button type="button" class="btn btn-primary" id="export-xlsx-btn">Ekspor Excel (.xlsx)</button>
-          <button type="button" class="btn btn-secondary" id="export-pdf-btn">Ekspor PDF (.pdf)</button>
+          <button type="button" class="btn btn-primary" id="export-xlsx-btn">Buat Excel (.xlsx)</button>
+          <button type="button" class="btn btn-secondary" id="export-pdf-btn">Buat PDF (.pdf)</button>
         </div>
         <p class="helper" id="export-status" style="margin-top:12px"></p>
-      </div>
-      <div class="card">
-        <div class="card-head"><div><span class="eyebrow">CATATAN</span><h2>Tentang dashboard ini</h2></div></div>
-        <p class="helper">Dashboard Pantau Admin adalah bagian <strong>TUGAS KPM</strong> — alat bantu lapangan offline untuk kader KPM (pendataan &amp; pemantauan program P3S). Dashboard ini <strong>bukan pengganti eHDW</strong>; data hasil dashboard tetap menjadi bahan input admin desa ke aplikasi resmi eHDW. Akses bersifat baca-saja memakai anon/publishable key Supabase desa Anda.</p>
       </div>`;
+    const typeSel = $("#export-type");
+    if (typeSel) typeSel.addEventListener("change", () => { state.ui.exportType = typeSel.value; });
     $("#export-xlsx-btn").addEventListener("click", exportExcel);
     $("#export-pdf-btn").addEventListener("click", exportPdf);
-  }
-  function buildExportData() {
-    const sasaran = filteredSasaran();
-    const pem = filteredPemantauan();
-    const status = filteredStatus();
-    const audit = filteredAudit();
-    return { sasaran, pem, status, audit, comp: completeness(sasaran, pem, status), kader: kaderStats(sasaran, pem, status) };
-  }
-  function buildExcelSheets(data) {
-    const summary = [
-      ["TUGAS KPM — Dashboard Pantau Admin"],
-      ["Filter", filterSummaryText()],
-      ["Diekspor", new Date().toLocaleString("id-ID")],
-      [],
-      ["Indikator", "Nilai"],
-      ["Total sasaran", data.sasaran.length],
-      ["Total jawaban layanan", data.pem.filter(hasValidAnswer).length],
-      ["Jumlah kader aktif", data.kader.length],
-      [],
-      ["Kategori", "Sasaran", "Layanan terisi", "Terpantau", "Belum", "Kelengkapan (%)"]
-    ].concat(data.comp.map((c) => [c.cat.label, c.total, c.layanan, c.covered, c.missing, c.percent]))
-      .concat([[], ["Dusun", "Jumlah sasaran"]]);
-    const byDusun = {};
-    data.sasaran.forEach((r) => { const d = String(r.dusun || "Tidak diisi"); byDusun[d] = (byDusun[d] || 0) + 1; });
-    Object.keys(byDusun).sort().forEach((d) => summary.push([d, byDusun[d]]));
-    const sheets = [
-      { name: "Ikhtisar", rows: summary },
-      { name: "Sasaran", rows: [["Kategori", "NIK", "Nama", "No KK", "Dusun", "RT", "Posyandu", "PAUD", "Kader (Nama KPM)", "Dibuat Oleh", "Dibuat", "Diubah", "Diubah Oleh"]]
-        .concat(data.sasaran.map((r) => [r.kategori, r.nik, r.nama, r.no_kk, r.dusun, r.rt, r.posyandu, r.paud, r.nama_kpm, r.created_by_name, r.created_at, r.updated_at, r.updated_by_name])) },
-      { name: "Pemantauan", rows: [["Kategori", "NIK Sasaran", "Indikator", "Jawaban", "Periode", "Bulan", "Tanggal", "Nama KPM", "Dicatat Oleh", "Diperbarui"]]
-        .concat(data.pem.map((r) => [(CAT_BY_CODE[catCodeFromLabel(r.kategori)] || {}).label || r.kategori, r.nik_sasaran, indicatorName(catCodeFromLabel(r.kategori), r.indikator_id), r.jawaban, r.periode, r.bulan_pemantauan, r.tgl_pemantauan, r.nama_kpm, r.created_by_name, r.updated_at])) },
-      { name: "Kader", rows: [["Kader", "Sasaran Baru", "Sasaran Diubah", "Pemantauan", "Status", "Aktivitas Terakhir"]]
-        .concat(data.kader.map((k) => [k.name, k.baru, k.diubah, k.pemantauan, k.status, k.terakhir])) },
-      { name: "Audit", rows: [["Waktu Diterima", "Store", "Kunci Data", "Aksi", "Kader ID", "Kader", "Waktu Data"]]
-        .concat(data.audit.slice(0, 2000).map((r) => [r.received_at, r.store, r.row_key, r.action, r.kader_id, r.kader_name, r.record_updated_at])) }
-    ];
-    return sheets;
+    const status = $("#export-status");
+    if (status) status.textContent = "Pilih jenis laporan lalu klik Buat Excel / Buat PDF. Berkas disimpan melalui dialog Simpan Windows.";
   }
   function fileSuffix() {
     const f = state.filters;
@@ -817,70 +1332,54 @@
     setTimeout(() => URL.revokeObjectURL(url), 1500);
     return { saved: true, path: name };
   }
+  function exportType() {
+    const sel = $("#export-type");
+    return sel && sel.value === "monitoring" ? "monitoring" : "targets";
+  }
   async function exportExcel() {
     const status = $("#export-status");
     try {
       status.textContent = "Membuat berkas Excel...";
       if (!window.EHDWXLSX || typeof window.EHDWXLSX.build !== "function") throw new Error("Modul Excel tidak tersedia.");
-      const data = buildExportData();
-      const bytes = window.EHDWXLSX.build(buildExcelSheets(data), {});
+      const api = exportApi();
+      const type = exportType();
+      const source = await loadExportSource();
+      const p = exportPeriodParams();
+      const sheets = api.excelSheets(type, source.data, source.monitoring, source.statusRows, p.selectedMonths, p.allMonths, p.kinds);
+      const bytes = window.EHDWXLSX.build(sheets, { statusColors: api.excelStatusColors() });
       const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-      const res = await saveBlob("Dashboard_KPM_" + fileSuffix() + ".xlsx", blob);
+      const name = exportFileName(type, p.selectedMonths, p.allMonths, "xlsx");
+      const res = await saveBlob(name, blob);
       if (res.saved) { status.textContent = "Excel tersimpan: " + res.path; toast("Excel berhasil disimpan"); } else { status.textContent = "Penyimpanan dibatalkan."; }
     } catch (error) {
       status.textContent = "Gagal: " + (error.message || error);
       toast("Gagal membuat Excel: " + (error.message || error), "error");
     }
   }
-  function exportPdf() {
+  async function exportPdf() {
     const status = $("#export-status");
     try {
       status.textContent = "Membuat berkas PDF...";
-      const jsPDFCtor = window.jspdf && window.jspdf.jsPDF;
-      if (!jsPDFCtor) throw new Error("Modul PDF tidak tersedia.");
-      const data = buildExportData();
-      const doc = new jsPDFCtor({ unit: "pt", format: "a4" });
-      const pageW = doc.internal.pageSize.getWidth();
-      doc.setFontSize(16); doc.setTextColor(20, 60, 35); doc.text("TUGAS KPM — Dashboard Pantau Admin", 40, 44);
-      doc.setFontSize(10); doc.setTextColor(70, 90, 80);
-      doc.text("Filter: " + filterSummaryText(), 40, 60);
-      doc.text("Diekspor: " + new Date().toLocaleString("id-ID"), 40, 74);
-      doc.setFontSize(11); doc.setTextColor(20, 20, 20);
-      const totalLayanan = data.pem.filter(hasValidAnswer).length;
-      doc.text("Total sasaran: " + data.sasaran.length + "   |   Layanan terisi: " + totalLayanan + "   |   Kader aktif: " + data.kader.length, 40, 96);
-      if (doc.autoTable) {
-        doc.autoTable({
-          startY: 110,
-          head: [["Kategori", "Sasaran", "Layanan", "Terpantau", "Belum", "Kelengkapan"]],
-          body: data.comp.map((c) => [c.cat.label, c.total, c.layanan, c.covered, c.missing, c.percent + "%"]),
-          styles: { fontSize: 9, cellPadding: 5 },
-          headStyles: { fillColor: [47, 110, 62], textColor: 255 },
-          theme: "grid"
-        });
-        const afterComp = doc.lastAutoTable.finalY + 18;
-        const byDusun = {};
-        data.sasaran.forEach((r) => { const d = String(r.dusun || "Tidak diisi"); byDusun[d] = (byDusun[d] || 0) + 1; });
-        doc.autoTable({
-          startY: afterComp,
-          head: [["Dusun", "Jumlah sasaran"]],
-          body: Object.keys(byDusun).sort().map((d) => [d, byDusun[d]]),
-          styles: { fontSize: 9, cellPadding: 5 },
-          headStyles: { fillColor: [47, 110, 62], textColor: 255 },
-          theme: "grid"
-        });
-        doc.autoTable({
-          startY: doc.lastAutoTable.finalY + 18,
-          head: [["Kader", "Sasaran baru", "Diubah", "Pemantauan", "Status"]],
-          body: data.kader.slice(0, 25).map((k) => [k.name, k.baru, k.diubah, k.pemantauan, k.status]),
-          styles: { fontSize: 9, cellPadding: 5 },
-          headStyles: { fillColor: [47, 110, 62], textColor: 255 },
-          theme: "grid"
-        });
-      }
-      const blob = doc.output("blob");
-      saveBlob("Dashboard_KPM_" + fileSuffix() + ".pdf", blob).then((res) => {
-        if (res.saved) { status.textContent = "PDF tersimpan: " + res.path; toast("PDF berhasil disimpan"); } else { status.textContent = "Penyimpanan dibatalkan."; }
-      }).catch((error) => { status.textContent = "Gagal: " + (error.message || error); toast("Gagal menyimpan PDF", "error"); });
+      if (!window.EHDWPDF || typeof window.EHDWPDF.build !== "function") throw new Error("Modul PDF tidak tersedia (vendor/pdf.js).");
+      const api = exportApi();
+      const type = exportType();
+      const source = await loadExportSource();
+      const p = exportPeriodParams();
+      const sheets = api.pdfSheets(type, source.data, source.monitoring, source.statusRows, p.selectedMonths, p.allMonths, p.kinds);
+      const blob = window.EHDWPDF.build({
+        type,
+        sheets,
+        period: api.monthFileLabel(p.selectedMonths, p.allMonths),
+        profile: { nama_kpm: "ADMIN DESA", kampung: "" },
+        defaults: { kampung: "" },
+        monthsShort: MONTHS_SHORT,
+        monthsLong: MONTHS,
+        statusColors: api.excelStatusColors(),
+        exportCell: api.exportCell
+      });
+      const name = exportFileName(type, p.selectedMonths, p.allMonths, "pdf");
+      const res = await saveBlob(name, blob);
+      if (res.saved) { status.textContent = "PDF tersimpan: " + res.path; toast("PDF berhasil disimpan"); } else { status.textContent = "Penyimpanan dibatalkan."; }
     } catch (error) {
       status.textContent = "Gagal: " + (error.message || error);
       toast("Gagal membuat PDF: " + (error.message || error), "error");
@@ -888,43 +1387,149 @@
   }
 
   /* --------------------------------------------------------------- koneksi */
+  function openDashboardSchemaModal() {
+    const sql = window.EHDWDashboardSchema || "";
+    openModal(`<div class="modal-head"><div><span class="eyebrow">SUPABASE</span><h2>SQL Dashboard (schema.sql)</h2></div><button type="button" class="modal-close" data-modal-close aria-label="Tutup">✕</button></div>
+      <p class="muted" style="margin:0 0 10px">Salin seluruh SQL di bawah (tombol <strong>Salin SQL</strong>), tempel ke <strong>SQL Editor → New query</strong> di project Supabase Anda, lalu klik <strong>Run</strong>. SQL ini membuat tabel, fungsi sinkron, view dashboard <code>v_sasaran_pantau</code> &amp; <code>v_audit_log</code>, dan aman dijalankan ulang tanpa menghapus data.${sql ? "" : " Skema tidak ditemukan — jalankan <code>node tools/build-dashboard-schema.mjs</code> dari kode sumber."}</p>
+      <textarea id="dashboard-schema-text" class="sql-box" readonly spellcheck="false" aria-label="SQL Dashboard"></textarea>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" data-modal-close>Tutup</button>
+        <button type="button" class="btn btn-primary" id="copy-dashboard-schema">Salin SQL</button>
+      </div>`, { wide: true });
+    const textarea = $("#dashboard-schema-text");
+    textarea.value = sql;
+    $("#copy-dashboard-schema").addEventListener("click", () => {
+      function done() { toast("SQL Dashboard berhasil disalin"); }
+      function fallback() {
+        textarea.focus(); textarea.select();
+        try { document.execCommand("copy"); done(); } catch (e) { toast("Gagal menyalin. Pilih teks lalu Ctrl+C.", "error"); }
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(sql).then(done).catch(fallback);
+      } else fallback();
+    });
+  }
+
   function renderKoneksi() {
-    const cfg = state.config || getConfig() || { url: "", key: "" };
+    const cfg = state.config || getConfig() || { provider: "supabase" };
     const isDesktop = !!(window.desktopBridge && window.desktopBridge.isDesktop);
+    const provider = cfg.provider || "supabase";
+    const hidden = (p) => (provider === p ? "" : " hidden");
     $("#content").innerHTML = `
       <div class="card">
-        <div class="card-head"><div><span class="eyebrow">INTEGRASI MANUAL</span><h2>Koneksi Data Supabase</h2><p>Setiap admin desa memasukkan URL dan kunci project Supabase desanya sendiri. Pengaturan disimpan di komputer ini saja.</p></div></div>
+        <div class="card-head"><div><span class="eyebrow">INTEGRASI MANUAL</span><h2>Koneksi Data</h2><p>Setiap admin desa memasukkan data koneksi miliknya sendiri. Pengaturan disimpan di komputer ini saja dan tidak dikirim ke mana pun selain penyedia yang dipilih.</p></div></div>
         <form id="conn-form" class="form-grid" novalidate>
           <div class="field">
-            <label for="conn-url">URL Project Supabase</label>
-            <input id="conn-url" type="url" inputmode="url" placeholder="https://xxxxx.supabase.co" value="${esc(cfg.url)}" autocomplete="off">
-            <p class="helper">Salin dari Supabase: <em>Project Settings → API → Project URL</em>.</p>
+            <label for="conn-provider">Penyedia Data</label>
+            <select id="conn-provider">
+              <option value="supabase"${provider === "supabase" ? " selected" : ""}>Supabase (disarankan)</option>
+              <option value="gas"${provider === "gas" ? " selected" : ""}>Google Sheets (Apps Script)</option>
+              <option value="rest"${provider === "rest" ? " selected" : ""}>REST Kustom (eksperimental)</option>
+            </select>
+            <p class="helper">Supabase memakai view SQL; Google Sheets memakai skrip Apps Script terbaru (aksi <code>dashboard</code>); REST kustom membutuhkan endpoint <code>/dashboard/data</code>.</p>
           </div>
-          <div class="field">
-            <label for="conn-key">Anon / Publishable Key</label>
-            <input id="conn-key" type="password" placeholder="eyJhbGciOi... atau sb_publishable_..." value="${esc(cfg.key)}" autocomplete="off">
-            <p class="helper">Gunakan <strong>anon public key</strong> atau <strong>publishable key</strong> saja. Jangan pernah memakai <em>service_role key</em>.</p>
+
+          <div data-conn-provider="supabase"${hidden("supabase")}>
+            <div class="field" style="margin-bottom:14px">
+              <label for="conn-supabase-url">URL Project Supabase</label>
+              <input id="conn-supabase-url" type="url" inputmode="url" placeholder="https://xxxxx.supabase.co" value="${esc(cfg.supabase_url || "")}" autocomplete="off">
+              <p class="helper">Salin dari Supabase: <em>Project Settings → API → Project URL</em>.</p>
+            </div>
+            <div class="field" style="margin-bottom:14px">
+              <label for="conn-supabase-key">Anon / Publishable Key</label>
+              <input id="conn-supabase-key" type="password" placeholder="eyJhbGciOi... atau sb_publishable_..." value="${esc(cfg.supabase_anon_key || "")}" autocomplete="off">
+              <p class="helper">Gunakan <strong>anon public key</strong> atau <strong>publishable key</strong> saja. Jangan pernah memakai <em>service_role key</em>.</p>
+            </div>
+            <div class="field" style="margin-bottom:6px">
+              <button type="button" class="btn btn-secondary" id="open-dashboard-schema">Lihat SQL Dashboard (schema.sql)</button>
+              <p class="helper">Tidak perlu mencari file: ketuk tombol di atas, tekan <strong>Salin SQL</strong>, tempel ke <strong>SQL Editor → New query</strong> di project Supabase Anda, lalu klik <strong>Run</strong>. SQL ini aman dijalankan ulang dan membuat view <code>v_sasaran_pantau</code> &amp; <code>v_audit_log</code>. Berkas aslinya ada di <code>supabase/schema.sql</code> pada folder aplikasi.</p>
+            </div>
           </div>
+
+          <div data-conn-provider="gas"${hidden("gas")}>
+            <div class="field" style="margin-bottom:14px">
+              <label for="conn-url">URL Web App Apps Script</label>
+              <input id="conn-url" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(cfg.url || "")}" autocomplete="off">
+            </div>
+            <div class="field" style="margin-bottom:14px">
+              <label for="conn-token">Kode Desa / Token Keamanan</label>
+              <input id="conn-token" type="text" maxlength="80" placeholder="Contoh: DESA-SINARGADING-2026" value="${esc(cfg.token || "")}" autocomplete="off">
+            </div>
+            <div class="field" style="margin-bottom:14px">
+              <label for="conn-pin">PIN Kader (opsional)</label>
+              <input id="conn-pin" type="password" maxlength="32" placeholder="Kosongkan jika tidak memakai PIN" value="${esc(cfg.pin || "")}" autocomplete="off">
+              <p class="helper">Gunakan URL Web App, Kode Desa, dan PIN yang sama dengan yang dipakai kader. Penting: tempel ulang skrip terbaru (docs/google-apps-script/Code.gs) di Apps Script lalu Deploy ulang agar aksi <code>dashboard</code> tersedia.</p>
+            </div>
+          </div>
+
+          <div data-conn-provider="rest"${hidden("rest")}>
+            <div class="field" style="margin-bottom:14px">
+              <label for="conn-rest-url">URL Dasar Server</label>
+              <input id="conn-rest-url" type="url" inputmode="url" placeholder="https://server-anda.example" value="${esc(cfg.rest_url || "")}" autocomplete="off">
+            </div>
+            <div class="field" style="margin-bottom:14px">
+              <label for="conn-rest-mode">Mode Autentikasi</label>
+              <select id="conn-rest-mode">
+                <option value="bearer"${cfg.rest_auth_mode !== "apikey" && cfg.rest_auth_mode !== "none" ? " selected" : ""}>Authorization: Bearer token</option>
+                <option value="apikey"${cfg.rest_auth_mode === "apikey" ? " selected" : ""}>Header apikey</option>
+                <option value="none"${cfg.rest_auth_mode === "none" ? " selected" : ""}>Tanpa token</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:14px">
+              <label for="conn-rest-token">Token REST</label>
+              <input id="conn-rest-token" type="password" placeholder="Token akses server" value="${esc(cfg.rest_token || "")}" autocomplete="off">
+              <p class="helper">Server harus menyediakan <code>POST /sync/ping</code> dan <code>POST /dashboard/data</code> (lihat <code>docs/sinkronisasi-cloud.md</code>).</p>
+            </div>
+          </div>
+
           <div class="form-actions">
             <button type="button" class="btn btn-secondary" id="conn-test-btn">Uji Koneksi</button>
             <button type="submit" class="btn btn-primary">Simpan &amp; Muat Data</button>
             <button type="button" class="btn btn-danger" id="conn-clear-btn"${state.config ? "" : " disabled"}>Putuskan Koneksi</button>
           </div>
-          <div id="conn-status" class="conn-status">${state.config ? "Tersimpan di komputer ini. Klik Uji Koneksi atau Muat Ulang untuk memeriksa." : "Belum terhubung. Isi URL dan kunci lalu klik Uji Koneksi."}</div>
+          <div id="conn-status" class="conn-status">${state.config ? "Tersimpan di komputer ini (" + esc(PROVIDER_LABELS[provider] || provider) + "). Klik Uji Koneksi atau Muat Ulang untuk memeriksa." : "Belum terhubung. Pilih penyedia, isi datanya, lalu klik Uji Koneksi."}</div>
         </form>
-        <p class="helper" style="margin-top:14px">Pertama kali memakai project Supabase baru: buka <strong>SQL Editor</strong> di Supabase, jalankan seluruh isi <code>supabase/schema.sql</code> dari repo TUGAS KPM (termasuk view <code>v_sasaran_pantau</code> dan <code>v_audit_log</code>), lalu kembali ke sini. ${isDesktop ? "Anda menjalankan aplikasi desktop." : "Mode peramban (pengembangan)."}</p>
+        <p class="helper" style="margin-top:14px">Supabase: pertama kali memakai project baru, buka <strong>SQL Editor</strong> dan jalankan seluruh isi <code>supabase/schema.sql</code> (termasuk view <code>v_sasaran_pantau</code> dan <code>v_audit_log</code>). Google Sheets: tempel skrip terbaru dari <code>docs/google-apps-script/Code.gs</code> lalu Deploy sebagai Web App. ${isDesktop ? "Anda menjalankan aplikasi desktop." : "Mode peramban (pengembangan)."}</p>
       </div>`;
     const form = $("#conn-form");
-    const urlInput = $("#conn-url");
-    const keyInput = $("#conn-key");
+    const providerSel = $("#conn-provider");
     const status = $("#conn-status");
+    function toggleProvider() {
+      const p = providerSel.value;
+      $$("[data-conn-provider]").forEach((block) => { block.hidden = block.getAttribute("data-conn-provider") !== p; });
+    }
     function readForm() {
-      return { url: normalizeBase(urlInput.value), key: keyInput.value.trim() };
+      const p = providerSel.value;
+      const cfg = {
+        provider: p,
+        supabase_url: normalizeBase($("#conn-supabase-url").value),
+        supabase_anon_key: $("#conn-supabase-key").value.trim(),
+        url: $("#conn-url").value.trim(),
+        token: $("#conn-token").value.trim(),
+        pin: $("#conn-pin").value.trim(),
+        rest_url: normalizeBase($("#conn-rest-url").value),
+        rest_auth_mode: $("#conn-rest-mode").value,
+        rest_token: $("#conn-rest-token").value.trim()
+      };
+      if (p === "supabase") cfg.url = "";
+      return cfg;
     }
     function validate(cfg) {
-      if (!cfg.url) return "URL project Supabase wajib diisi.";
-      if (!validUrl(cfg.url)) return "URL harus diawali https:// (contoh: https://xxxxx.supabase.co).";
-      if (!cfg.key) return "Anon/publishable key wajib diisi.";
+      if (cfg.provider === "supabase") {
+        if (!cfg.supabase_url) return "URL project Supabase wajib diisi.";
+        if (!validUrl(cfg.supabase_url)) return "URL harus diawali https:// (contoh: https://xxxxx.supabase.co).";
+        if (!cfg.supabase_anon_key) return "Anon/publishable key wajib diisi.";
+        return "";
+      }
+      if (cfg.provider === "gas") {
+        if (!cfg.url) return "URL Web App Apps Script wajib diisi.";
+        if (!validUrl(cfg.url)) return "URL harus diawali https://.";
+        if (!cfg.token) return "Kode Desa / Token keamanan wajib diisi.";
+        return "";
+      }
+      if (!cfg.rest_url) return "URL dasar server REST wajib diisi.";
+      if (!validUrl(cfg.rest_url)) return "URL harus diawali https://.";
+      if (cfg.rest_auth_mode !== "none" && !cfg.rest_token) return "Isi token REST atau pilih mode Tanpa token.";
       return "";
     }
     $("#conn-test-btn").addEventListener("click", async () => {
@@ -952,15 +1557,19 @@
         saveConfig(cfg);
         $("#conn-clear-btn").disabled = false;
         status.className = "conn-status ok"; status.textContent = res.message;
-        updateConnBadge("on", "Terhubung");
+        updateConnBadge("on", PROVIDER_LABELS[cfg.provider] || "Terhubung");
         setTab("ikhtisar");
         await loadAll();
       } catch (error) {
         status.className = "conn-status err"; status.textContent = error.message || String(error);
       }
     });
+    providerSel.addEventListener("change", toggleProvider);
+    toggleProvider();
+    const schemaBtn = $("#open-dashboard-schema");
+    if (schemaBtn) schemaBtn.addEventListener("click", openDashboardSchemaModal);
     $("#conn-clear-btn").addEventListener("click", () => {
-      openModal(`<div class="modal-head"><div><h2>Putuskan koneksi?</h2></div><button type="button" class="modal-close" data-modal-close>✕</button></div><p class="muted">URL dan kunci Supabase akan dihapus dari komputer ini. Data di server tidak berubah.</p><div class="form-actions" style="margin-top:16px"><button type="button" class="btn btn-secondary" data-modal-close>Batal</button><button type="button" class="btn btn-danger" id="confirm-clear">Putuskan</button></div>`);
+      openModal(`<div class="modal-head"><div><span class="modal-icon">!</span><h2>Putuskan koneksi?</h2></div><button type="button" class="modal-close" data-modal-close aria-label="Tutup">✕</button></div><p class="muted">Pengaturan koneksi akan dihapus dari komputer ini. Data di server tidak berubah.</p><div class="form-actions" style="margin-top:16px"><button type="button" class="btn btn-secondary" data-modal-close>Batal</button><button type="button" class="btn btn-danger" id="confirm-clear">Putuskan</button></div>`);
       $("#confirm-clear").addEventListener("click", () => {
         clearConfig(); closeModal(); updateConnBadge("off", "Belum terhubung"); toast("Koneksi diputuskan"); setTab("koneksi");
       });
@@ -993,6 +1602,8 @@
   }
 
   function init() {
+    startSelectObserver();
+    enhanceAllSelects(document);
     bindGlobal();
     state.config = getConfig();
     state.filters.tahun = currentYear();

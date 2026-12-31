@@ -143,14 +143,14 @@ cd dashboard-admin
 npm install            # sekali saja (butuh internet)
 npm start              # jalankan mode pengembangan (Electron)
 npm run dist           # build portable: dist\TUGAS-KPM-Dashboard-Admin-1.0.0-portable.exe
-node ..\tests\admin\e2e.mjs   # 10 pemeriksaan (Chrome headless + REST tiruan)
+node ..\tests\admin\e2e.mjs   # 21 pemeriksaan (Chrome headless + Supabase/GAS/REST tiruan)
 ```
 
 Catatan:
 - `node_modules/` dan `dist/` tidak di-commit (lihat `.gitignore`).
 - `package.json` memakai `win.signAndEditExecutable: false` agar build portable tidak memerlukan hak pembuatan symbolic link `winCodeSign` di Windows tanpa Developer Mode; ikon default Electron dipakai.
 - Renderer tidak memakai Node.js langsung; semua permintaan HTTPS dan simpan berkas melewati `preload.js` → IPC `main.js` (`http-request`, `save-file`).
-- Saat menambah view/kolom Supabase untuk dashboard, perbarui `supabase/schema.sql`, jalankan `node tools/build-supabase-schema.mjs`, dan sesuaikan `dashboard-admin/src/app.js`.
+- Saat menambah view/kolom Supabase untuk dashboard, perbarui `supabase/schema.sql`, lalu jalankan `node tools/build-supabase-schema.mjs` (untuk aplikasi kader) **dan** `node tools/build-dashboard-schema.mjs` (untuk tombol "Lihat SQL Dashboard" di dashboard admin), kemudian sesuaikan `dashboard-admin/src/app.js`.
 - Tangkapan layar admin: `$env:CAPTURE_GALERI='1'; node tests\admin\e2e.mjs`.
 
 ## 8. Pemecahan masalah

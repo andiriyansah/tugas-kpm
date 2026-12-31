@@ -14,6 +14,7 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 640,
     title: "TUGAS KPM — Dashboard Admin",
+    icon: path.join(__dirname, "src", "icon.png"),
     backgroundColor: "#101713",
     autoHideMenuBar: true,
     webPreferences: {
@@ -26,6 +27,8 @@ function createWindow() {
   win.setMenuBarVisibility(false);
   win.loadFile(path.join(__dirname, "src", "index.html"));
 }
+
+if (process.platform === "win32") app.setAppUserModelId("com.desa.ehdw.tugaskpm.dashboard");
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);

@@ -19,7 +19,16 @@ Aplikasi Android untuk **Kader Pembangunan Manusia (KPM)**: mencatat data sasara
 | **Teknologi** | WebView offline-first (HTML/CSS/JS + IndexedDB) + lapisan native Kotlin (bridge, file, notifikasi, pengingat) |
 | **Penyimpanan utama** | IndexedDB perangkat (`EHDWDB`, DB versi 3) |
 | **Cloud (opsional)** | Supabase (utama), Google Sheets/Apps Script, REST kustom (eksperimental) — konsolidasi data kader/admin desa |
-| **Status pengujian** | `e2e.mjs` 59/59 lulus · `tahun-pendataan.mjs` 9/9 lulus · uji HP fisik & Supabase asli terdokumentasi di `tests/cloud/LAPORAN.md` |
+| **Status pengujian** | `e2e.mjs` 59/59 lulus · `tahun-pendataan.mjs` 9/9 lulus · `tests/admin/e2e.mjs` 21/21 lulus · uji HP fisik & Supabase asli terdokumentasi di `tests/cloud/LAPORAN.md` |
+
+## Rilis & unduhan
+
+Paket siap pakai tersedia di halaman **GitHub Releases** repo ini ([`releases/latest`](https://github.com/andiriyansah/tugas-kpm/releases/latest)):
+
+| Berkas | Untuk | Keterangan |
+|---|---|---|
+| `TUGAS-KPM-Kader-v1.0.0.apk` | Aplikasi kader (Android 7.0+) | APK debug bertanda tangan debug; izinkan pemasangan dari sumber tidak dikenal saat memasang |
+| `TUGAS-KPM-Dashboard-Admin-1.0.0-portable.exe` | Dashboard Pantau Admin (Windows 10/11 64-bit) | Portable, tanpa instalasi; ikon TUGAS KPM; integrasi manual ke Supabase / Google Sheets / REST kustom |
 
 ## Tangkapan layar
 
@@ -80,9 +89,9 @@ Prinsip utama:
 
 Selain aplikasi kader, repo ini menyertakan **Dashboard Pantau Admin** berbentuk **aplikasi desktop Windows portable** (Electron) di folder [`dashboard-admin/`](dashboard-admin/):
 
-- **Integrasi manual**: setiap admin desa memasukkan sendiri *Project URL* + *anon/publishable key* Supabase desanya (tidak ada URL/key bawaan di aplikasi); tersimpan di komputer admin saja. Read-only, tanpa login.
-- **Fitur**: Ikhtisar (KPI, tren bulanan, sebaran dusun, kelengkapan per kategori), Data Sasaran + detail & riwayat pemantauan, Pemantauan (kelengkapan, sasaran belum terpantau, rekap indikator), Kader & Audit log, Ekspor Excel/PDF, filter global tahun (termasuk semua tahun)/bulan/kategori/dusun/RT/posyandu/kader.
-- **View Supabase baru**: `v_sasaran_pantau` dan `v_audit_log` (tambahan di `supabase/schema.sql`; admin menjalankan ulang skema di SQL Editor).
+- **Integrasi manual, tiga penyedia**: **Supabase** (Project URL + anon/publishable key, disarankan), **Google Sheets** (URL Web App Apps Script + Kode Desa/Token + PIN opsional; skrip terbaru punya aksi baca `dashboard`), dan **REST Kustom** (`/sync/ping` + `/dashboard/data`). Tidak ada URL/key bawaan di aplikasi; konfigurasi tersimpan di komputer admin saja. Read-only, tanpa login.
+- **Fitur**: Ikhtisar (KPI, tren bulanan, sebaran dusun, kelengkapan per kategori), Data Sasaran **dipisah per kategori pada sub-tab berbeda** (Keluarga, Anak, Remaja, Catin, Ibu) + detail & riwayat pemantauan, Pemantauan (sub-tab per kategori; tiap sasaran dapat dibuka untuk melihat indikator yang sudah terisi Ya/Tidak dan yang belum diisi; rekap indikator Ya/Tidak/belum), Kader & Audit log, Ekspor Excel/PDF **dengan format yang sama seperti ekspor aplikasi kader** (lembar per kategori, kop laporan & tanda tangan PDF), filter global tahun (termasuk semua tahun)/bulan/kategori/dusun/RT/posyandu/kader.
+- **View Supabase baru**: `v_sasaran_pantau` dan `v_audit_log` (tambahan di `supabase/schema.sql`). Di menu **Koneksi Data → Supabase** tersedia tombol **Lihat SQL Dashboard (schema.sql)** berisi salinan lengkap skema + tombol **Salin SQL**, jadi admin tidak perlu mencari file; tinggal tempel di Supabase SQL Editor lalu Run.
 - **Berkas portable siap pakai**: `dashboard-admin/dist/TUGAS-KPM-Dashboard-Admin-1.0.0-portable.exe` (dibangun dengan `npm install && npm run dist` di `dashboard-admin/`).
 - Panduan lengkap: [`docs/PANDUAN_ADMIN.md`](docs/PANDUAN_ADMIN.md). Tangkapan layar: [`docs/GALERI.md`](docs/GALERI.md) bagian Dashboard Pantau Admin.
 
@@ -157,7 +166,7 @@ node tests/cloud/tahun-pendataan.mjs # 9 pemeriksaan logika Tahun Pendataan (tan
 ```
 - `tests/cloud/supabase-live.mjs` menguji Supabase asli; isi `SUPABASE_URL` dan `SUPABASE_KEY` lewat environment variable (tidak disimpan di repo).
 - `tests/cloud/mock-server.mjs` adalah server tiruan PostgREST/Supabase untuk e2e.
-- `node tests/admin/e2e.mjs` menguji Dashboard Pantau Admin (10 pemeriksaan: ikhtisar, grafik, filter semua tahun, daftar & detail sasaran, pemantauan, kader & audit, ekspor Excel/PDF, koneksi manual). Set `CAPTURE_GALERI=1` untuk memperbarui tangkapan layar admin di `docs/images/admin-*.png`.
+- `node tests/admin/e2e.mjs` menguji Dashboard Pantau Admin (**21 pemeriksaan**: ikhtisar & tabel ringkas, filter satu baris, dropdown kustom tanpa scroller, sub-tab kategori, detail sasaran tanpa scroller & tombol X, pemantauan per indikator, kader & audit, ekspor Excel/PDF format kader, pop-up SQL, koneksi manual Supabase + Google Sheets + REST kustom). Set `CAPTURE_GALERI=1` untuk memperbarui tangkapan layar admin di `docs/images/admin-*.png`.
 - `tests/android/cdp.mjs` membantu memeriksa aplikasi di HP lewat Chrome DevTools Protocol (lihat `tests/cloud/LAPORAN.md`).
 
 ## Konfigurasi cloud (opsional)

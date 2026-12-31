@@ -110,9 +110,9 @@ Tangkapan layar aplikasi desktop Electron (`dashboard-admin/`) memakai data uji 
 CAPTURE_GALERI=1 node tests/admin/e2e.mjs     # PowerShell: $env:CAPTURE_GALERI='1'; node tests/admin/e2e.mjs
 ```
 
-| Aplikasi desktop (belum terhubung) | Koneksi Data (integrasi manual) |
-|---|---|
-| ![Dashboard sambutan](images/admin-01-sambutan.png) | ![Koneksi data admin](images/admin-09-koneksi.png) |
+| Aplikasi desktop (belum terhubung) | Koneksi Data (integrasi manual) | Modal SQL Dashboard |
+|---|---|---|
+| ![Dashboard sambutan](images/admin-01-sambutan.png) | ![Koneksi data admin](images/admin-09-koneksi.png) | ![SQL Dashboard](images/admin-10-sql-dashboard.png) |
 
 | Ikhtisar | Data Sasaran | Detail sasaran |
 |---|---|---|
@@ -124,11 +124,11 @@ CAPTURE_GALERI=1 node tests/admin/e2e.mjs     # PowerShell: $env:CAPTURE_GALERI=
 
 - **Aplikasi desktop**: jendela Electron portable Windows; menu samping berisi Ikhtisar, Data Sasaran, Pemantauan, Kader & Audit, Ekspor, Koneksi Data; status koneksi dan versi di kiri bawah.
 - **Ikhtisar**: KPI total sasaran, layanan terisi, kelengkapan pemantauan, kader aktif; grafik tren dan sebaran dusun; ringkasan per kategori & aktivitas kader; filter global tahun/bulan/kategori/dusun/RT/posyandu/kader.
-- **Data Sasaran & detail**: pencarian dan klik baris untuk detail lengkap + riwayat pemantauan + status kondisi.
-- **Pemantauan**: kelengkapan per kategori, daftar sasaran belum terpantau, rekap jawaban indikator.
+- **Data Sasaran & detail**: sub-tab per kategori sasaran (Keluarga Sasaran, Anak 0-59 Bulan, Remaja Putri, Calon Pengantin, Ibu Hamil & Nifas) dengan lencana jumlah; pencarian dan klik baris untuk detail lengkap + riwayat pemantauan + status kondisi.
+- **Pemantauan**: sub-tab per kategori sasaran; tiap sasaran menampilkan progres indikator terisi dan dapat dibuka untuk melihat chip indikator **✓ Ya / ✕ Tidak / ○ Belum diisi**; rekap indikator menampilkan jumlah sasaran Ya, Tidak, Belum diisi, dan persentase terisi.
 - **Kader & Audit**: kontribusi kader dan audit log dengan filter jenis data, aksi, serta pencarian.
-- **Ekspor**: Excel multi-lembar dan PDF ringkasan; berkas disimpan lewat dialog Simpan Windows.
-- **Koneksi Data**: admin memasukkan URL + anon/publishable key Supabase desanya sendiri (nilai contoh pada gambar).
+- **Ekspor**: pilih jenis laporan Data Sasaran / Hasil Pemantauan; Excel berlembar per kategori dan PDF berkop laporan + tanda tangan (format sama dengan ekspor aplikasi kader); berkas disimpan lewat dialog Simpan Windows.
+- **Koneksi Data**: admin memilih penyedia (Supabase / Google Sheets / REST kustom), memasukkan kredensial desanya sendiri (nilai contoh pada gambar), dan untuk Supabase tersedia tombol **Lihat SQL Dashboard (schema.sql)** yang membuka modal berisi skema lengkap + **Salin SQL**.
 
 ## 10. Notifikasi panel HP
 
