@@ -1,5 +1,6 @@
 -- ============================================================================
--- TUGAS KPM - Skema database induk Supabase
+-- TUGAS KPM - Skema database cloud opsional Supabase
+-- Konsolidasi data kader KPM untuk admin desa (bukan pengganti aplikasi eHDW).
 -- Satu project Supabase = satu kampung/desa.
 --
 -- Cara pakai:

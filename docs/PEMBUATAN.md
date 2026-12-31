@@ -4,7 +4,16 @@ Dokumen ini merekam latar belakang, keputusan desain, cara kerja teknis, dan riw
 
 ## 1. Latar belakang & tujuan
 
-Aplikasi dibuat untuk membantu **Kader Pembangunan Manusia (KPM)** di tingkat desa/Posyandu/PAUD mencatat sasaran (keluarga, anak 0–59 bulan, remaja putri, calon pengantin, ibu hamil & nifas), mengisi pemantauan indikator layanan tiap bulan, lalu melaporkannya. Kendala lapangan yang menjadi dasar desain:
+Aplikasi dibuat sebagai **alat bantu lapangan (field companion) untuk Kader Pembangunan Manusia (KPM)** di tingkat desa/Posyandu/PAUD dalam pendataan dan pemantauan program pemerintah terkait **P3S (Percepatan Pencegahan dan Penurunan Stunting)**. Kader mencatat sasaran (keluarga, anak 0–59 bulan, remaja putri, calon pengantin, ibu hamil & nifas) dan mengisi pemantauan indikator layanan tiap bulan; hasilnya dilaporkan ke **admin desa** untuk diinput ke **aplikasi resmi eHDW (e-Human Development Worker)** milik Kementerian Desa dan Pembangunan Daerah Tertinggal (Kemendes PDT).
+
+**Posisi aplikasi:**
+
+- **Bukan aplikasi resmi Kemendes PDT dan bukan pengganti eHDW.** Tidak ada integrasi langsung ke eHDW; alurnya kader → ekspor/bagikan laporan → admin desa → input ke eHDW.
+- Dirancang untuk wilayah **blank spot** (tanpa sinyal) dan sebagai alternatif yang lebih sederhana dibanding aplikasi KPM Android resmi.
+- **Cloud (Supabase/Sheets/REST) adalah fitur tambahan opsional** yang dipakai admin desa untuk **menangkap seluruh data kader di wilayah desanya** (konsolidasi data sebelum diinput ke eHDW) — bukan pengganti eHDW.
+- Jika Kementerian mengubah modul pendataan/pemantauan resmi di kemudian hari, aplikasi akan disesuaikan lewat pembaruan.
+
+Kendala lapangan yang menjadi dasar desain:
 
 - Di banyak posyandu, sinyal internet tidak stabil atau tidak tersedia saat pendataan di rumah warga.
 - Perangkat kader beragam (layar kecil, RAM terbatas); aplikasi harus ringan dan seluruh asetnya lokal.
@@ -23,7 +32,7 @@ Tujuan produk:
 |---|---|
 | **WebView offline-first + native Kotlin tipis** | Satu basis kode UI (HTML/CSS/JS) cepat dirapikan dan diuji di peramban; native hanya untuk yang tidak bisa dilakukan web: simpan/bagikan berkas, HTTP bridge ke cloud, notifikasi & alarm panel HP |
 | **IndexedDB sebagai sumber kerja** | Kapasitas lebih besar dari `localStorage`, transaksi andal; `localStorage` hanya untuk konfigurasi kecil & fallback |
-| **Cloud opsional, satu penyedia aktif** | Tanpa konfigurasi cloud, aplikasi tidak mengirim data apa pun; admin memilih Supabase, Google Sheets, atau REST |
+| **Cloud opsional, satu penyedia aktif** | Tanpa konfigurasi cloud, aplikasi tidak mengirim data apa pun; admin memilih Supabase, Google Sheets, atau REST untuk konsolidasi data kader di desanya (bukan pengganti eHDW) |
 | **Skema `jsonb` per record + view SQL** | Record aplikasi fleksibel (tiap kategori punya field berbeda); view kolom biasa disiapkan untuk dashboard pemantauan di masa depan |
 | **Tanpa login asli** | Kader cukup mengisi profil (`kader_id`, `nama_kpm`) — mengurangi hambatan adopsi; jejak audit tetap dicatat per perubahan |
 | **`profil` tidak disinkronkan** | Profil milik masing-masing kader/HP; identitas kader dipakai sebagai `created_by_*`/`updated_by_*` |

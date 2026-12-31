@@ -2,6 +2,8 @@
 
 Panduan ini untuk **kader KPM** dan **admin desa** yang memakai aplikasi TUGAS KPM di HP Android. Aplikasi dapat dipakai **tanpa internet**; koneksi cloud bersifat opsional.
 
+> **Posisi aplikasi:** TUGAS KPM adalah **alat bantu kerja lapangan** untuk pendataan & pemantauan program **P3S (Percepatan Pencegahan dan Penurunan Stunting)** oleh kader KPM, terutama di wilayah tanpa sinyal. Ini **bukan aplikasi resmi Kemendes PDT dan bukan pengganti eHDW**. Alurnya: kader mendata/memantau di lapangan dengan aplikasi ini → hasil diekspor (Excel/PDF) atau dibagikan ke **admin desa** → admin desa menginputkannya ke **aplikasi resmi eHDW (e-Human Development Worker)**. Koneksi cloud hanya fitur tambahan agar admin desa dapat menangkap seluruh data kader di wilayahnya sebelum diinput ke eHDW.
+
 ## 1. Memulai aplikasi pertama kali
 
 1. Buka aplikasi **TUGAS KPM**. Akan tampil layar sambutan berisi logo KPM dan tombol **Mulai**.
@@ -43,7 +45,7 @@ Dari atas ke bawah:
 
 - **Beranda → Rekap data sasaran**: pilih bulan lewat pemilih bulan di kanan judul. Pilihan bulan mengikuti **Tahun Pendataan** yang aktif.
 - **Data Sasaran**: ringkasan jumlah per kategori; ketuk kategori untuk melihat daftar dan detail sasaran (termasuk siapa yang terakhir mengubah).
-- **Ekspor & Impor**:
+- **Ekspor & Impor** (hasil ekspor dipakai **admin desa** untuk diinput ke aplikasi eHDW):
   - Pilih **Data Sasaran** atau **Hasil Pemantauan**.
   - Pilih kategori (Semua Kategori atau satu kategori) dan bulan (centang **Semua Bulan** bila perlu).
   - Ketuk **Buat Excel** atau **Buat PDF**. Setelah muncul **"Laporan Siap"**, pilih **Bagikan** (kirim ke WhatsApp/email/aplikasi lain) atau **Simpan** (masuk folder **Download** HP dan muncul notifikasi "Ekspor Berhasil").
@@ -76,7 +78,7 @@ Buka **Pengaturan Umum → Pengingat Bulanan**:
 
 ## 9. Koneksi Cloud (opsional — untuk admin desa)
 
-Tanpa langkah ini aplikasi tetap berfungsi penuh secara offline. Untuk berbagi data antarkader dalam satu desa:
+Tanpa langkah ini aplikasi tetap berfungsi penuh secara offline. Fitur ini dipakai **admin desa untuk menangkap seluruh data kader di wilayah desanya** (konsolidasi data sebelum diinput ke eHDW) dan untuk berbagi data antarkader dalam satu desa:
 
 1. Buat project gratis di <https://supabase.com/dashboard>.
 2. Buka **Pengaturan Umum → Koneksi Cloud (Opsional)**, pilih **Supabase (disarankan)**.

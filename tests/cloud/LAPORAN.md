@@ -361,6 +361,23 @@ lulus**, APK debug dibangun ulang dan dipasang di HP. Tangkapan sesudah:
 berlatar solid. Data contoh untuk tangkapan layar diisi lokal (`silent`) lalu
 sudah dihapus kembali; HP tetap 0 data dan outbox 0.
 
+## Penyesuaian posisi aplikasi (31/12/2026)
+
+- TUGAS KPM ditegaskan sebagai **alat bantu lapangan offline untuk kader KPM**
+  pada pendataan/pemantauan program **P3S (Percepatan Pencegahan dan Penurunan
+  Stunting)** — bukan aplikasi resmi Kemendes PDT, bukan pengganti eHDW, dan
+  tidak terintegrasi langsung ke eHDW. Alur: kader → ekspor/bagikan laporan →
+  admin desa → input ke aplikasi resmi **eHDW (e-Human Development Worker)**.
+- Cloud (Supabase/Sheets/REST) tetap fitur tambahan opsional untuk konsolidasi
+  data kader oleh admin desa, bukan pengganti eHDW.
+- Diperbarui: `README.md` (bagian "Tujuan & posisi aplikasi"), `docs/PEMBUATAN.md`,
+  `docs/PANDUAN_PENGGUNA.md`, `docs/sinkronisasi-cloud.md`, komentar judul
+  `supabase/schema.sql` (regenerasi `supabase-schema.js`), dan deskripsi kartu
+  **Tentang Aplikasi** di dalam aplikasi (APK dibangun ulang & dipasang).
+  Verifikasi: `e2e.mjs` 59/59 lulus, `tahun-pendataan.mjs` lulus; teks Tentang
+  Aplikasi di HP memuat "Alat bantu lapangan offline ... diinput ke aplikasi
+  eHDW."; header SQL di modal memuat "Skema database cloud opsional Supabase".
+
 ## Belum diuji / catatan
 
 - Sinkron latar belakang saat aplikasi ditutup total (WorkManager) belum dibuat;

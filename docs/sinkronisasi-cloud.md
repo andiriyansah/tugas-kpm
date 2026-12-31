@@ -1,16 +1,19 @@
 # Sinkronisasi Cloud TUGAS KPM
 
-Dokumen ini menjelaskan cara menghubungkan aplikasi TUGAS KPM ke database induk
-satu kampung. Aplikasi tetap **offline-first**: seluruh pekerjaan kader disimpan
-di IndexedDB HP, lalu perubahan dikirim ke cloud di latar belakang.
+Dokumen ini menjelaskan cara menghubungkan aplikasi TUGAS KPM ke penyimpanan
+cloud satu kampung untuk **konsolidasi data kader oleh admin desa**. Aplikasi
+tetap **offline-first**: seluruh pekerjaan kader disimpan di IndexedDB HP, lalu
+perubahan dikirim ke cloud di latar belakang.
 
-> **Fitur tambahan (opsional).** Aplikasi pada dasarnya adalah alat bantu
-> pencatatan sasaran dan pemantauan yang berjalan penuh di perangkat, tanpa
-> akun atau server. Koneksi cloud tidak wajib: tanpa diatur, aplikasi tetap
+> **Fitur tambahan (opsional) — bukan pengganti eHDW.** TUGAS KPM adalah alat
+> bantu lapangan offline untuk kader KPM (pendataan & pemantauan program P3S);
+> hasilnya dilaporkan ke admin desa untuk diinput ke aplikasi resmi **eHDW**
+> (e-Human Development Worker, Kemendes PDT). Aplikasi ini tidak terintegrasi
+> langsung ke eHDW. Koneksi cloud tidak wajib: tanpa diatur, aplikasi tetap
 > bekerja normal, kartu status cloud tidak muncul di Beranda, dan tidak ada
-> data yang meninggalkan HP. Cloud baru berguna bila admin desa ingin
-> menampung data dari beberapa kader dalam satu database kampung (satu project
-> Supabase = satu desa).
+> data yang meninggalkan HP. Cloud berguna bila admin desa ingin menangkap
+> seluruh data dari beberapa kader di wilayah desanya dalam satu database
+> kampung (satu project Supabase = satu desa) sebelum diinput ke eHDW.
 
 ## 1. Prinsip
 

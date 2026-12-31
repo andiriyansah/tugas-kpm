@@ -1048,7 +1048,7 @@
           '<div><dt>Versi</dt><dd id="about-app-version">' + esc(appVersionLabel()) + '</dd></div>' +
           '<div><dt>Tahun Pendataan</dt><dd id="about-tahun-pendataan">' + esc(aboutTahun) + '</dd></div>' +
         '</dl>' +
-        '<p class="helper" style="margin-top:10px;">Aplikasi pendataan sasaran KPM untuk Posyandu dan PAUD.</p>' +
+        '<p class="helper" style="margin-top:10px;">Alat bantu lapangan offline untuk kader KPM (Posyandu &amp; PAUD) dalam pendataan dan pemantauan sasaran. Hasil laporan dilaporkan ke admin desa untuk diinput ke aplikasi eHDW.</p>' +
         '</section>';
       markup += '<section class="card settings-section exit-settings-card"><h2>Keluar Aplikasi</h2><button id="exit-app-button" class="button danger full" type="button">' + icon("logout") + ' <span>Keluar Aplikasi</span></button></section>';
     }

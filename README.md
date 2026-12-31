@@ -1,6 +1,14 @@
-# TUGAS KPM — Aplikasi Pendataan & Pemantauan Sasaran KPM
+# TUGAS KPM — Alat Bantu Lapangan Kader KPM (Offline)
 
 Aplikasi Android untuk **Kader Pembangunan Manusia (KPM)** di Posyandu dan PAUD: mencatat data sasaran keluarga, anak, remaja putri, calon pengantin, serta ibu hamil/nifas; mengisi pemantauan indikator layanan per bulan; dan membuat laporan Excel/PDF. Aplikasi bekerja **penuh secara offline** di perangkat, dengan **sinkronisasi cloud sebagai fitur tambahan opsional**.
+
+## Tujuan & posisi aplikasi
+
+- **Alat bantu kerja lapangan (field companion)**, bukan aplikasi resmi Kementerian Desa dan Pembangunan Daerah Tertinggal (Kemendes PDT) dan **bukan pengganti aplikasi eHDW**.
+- Dibuat untuk mempercepat **pendataan dan pemantauan** program pemerintah terkait **P3S (Percepatan Pencegahan dan Penurunan Stunting)** di lapangan, terutama di wilayah **blank spot** (tanpa sinyal internet), sekaligus menjadi alternatif yang lebih sederhana dibanding aplikasi KPM Android resmi yang dirasa ribet.
+- **Alur kerja**: kader KPM mendata/memantau sasaran di lapangan memakai aplikasi ini → hasilnya diekspor (Excel/PDF) atau dibagikan ke **admin desa** → admin desa menginputkan data tersebut ke **aplikasi resmi eHDW (e-Human Development Worker)** milik Kemendes PDT. Aplikasi ini **tidak terintegrasi langsung** ke eHDW.
+- **Cloud (Supabase/Google Sheets/REST) tetap fitur tambahan opsional** yang dibutuhkan **admin desa untuk menangkap seluruh data kader di wilayah desanya** (konsolidasi data sebelum diinput ke eHDW), bukan pengganti eHDW.
+- Modul pendataan/pemantauan mengikuti kebutuhan lapangan saat ini; bila Kementerian mengubah modul resmi di kemudian hari, penyesuaian akan dilakukan lewat pembaruan aplikasi.
 
 | | |
 |---|---|
@@ -10,7 +18,7 @@ Aplikasi Android untuk **Kader Pembangunan Manusia (KPM)** di Posyandu dan PAUD:
 | **Platform** | Android 7.0+ (`minSdk` 24), `targetSdk` 37 |
 | **Teknologi** | WebView offline-first (HTML/CSS/JS + IndexedDB) + lapisan native Kotlin (bridge, file, notifikasi, pengingat) |
 | **Penyimpanan utama** | IndexedDB perangkat (`EHDWDB`, DB versi 3) |
-| **Cloud (opsional)** | Supabase (utama), Google Sheets/Apps Script, REST kustom (eksperimental) |
+| **Cloud (opsional)** | Supabase (utama), Google Sheets/Apps Script, REST kustom (eksperimental) — konsolidasi data kader/admin desa |
 | **Status pengujian** | `e2e.mjs` 59/59 lulus · `tahun-pendataan.mjs` 9/9 lulus · uji HP fisik & Supabase asli terdokumentasi di `tests/cloud/LAPORAN.md` |
 
 ## Tangkapan layar
@@ -28,7 +36,7 @@ Aplikasi Android untuk **Kader Pembangunan Manusia (KPM)** di Posyandu dan PAUD:
 - **Tahun Pendataan**: bawaan mengikuti tahun berjalan secara otomatis; dapat dikunci manual. Membatasi data cloud yang ditarik (pull) dan pilihan bulan di rekap/daftar/detail.
 - **Cadangan lokal**: tombol simpan cadangan JSON, impor file cadangan, cadangan otomatis harian (maks. 14 snapshot) dengan riwayat pulihkan/hapus. Cadangan JSON menyimpan **data + seluruh pengaturan**, termasuk konfigurasi cloud, dengan konfirmasi tambahan bila koneksi cloud berbeda saat pemulihan.
 - **Ekspor & Impor**: laporan **Data Sasaran** dan **Hasil Pemantauan** ke Excel (`.xlsx`) atau PDF, tombol Bagikan/Simpan, serta impor Data Sasaran dari Excel.
-- **Sinkronisasi cloud opsional**: antrean offline (outbox), debounce ±2 detik, retry bertingkat, tarik berkala 60 detik, konflik *last-write-wins*, tombstone hapus, kursor inkremental, audit log. Tombol **Lihat SQL Supabase** menyediakan salinan `schema.sql` langsung di aplikasi.
+- **Sinkronisasi cloud opsional** (untuk konsolidasi data kader oleh admin desa): antrean offline (outbox), debounce ±2 detik, retry bertingkat, tarik berkala 60 detik, konflik *last-write-wins*, tombstone hapus, kursor inkremental, audit log. Tombol **Lihat SQL Supabase** menyediakan salinan `schema.sql` langsung di aplikasi.
 - **Pengingat Bulanan**: notifikasi di panel notifikasi Android pada H-5 sebelum ganti bulan pukul 08.00, hanya jika pendataan/pemantauan bulan berjalan belum selesai; bisa diaktifkan/nonaktifkan di Pengaturan Umum.
 - **Seluruh aset lokal**: Font Awesome, Chart.js, jsPDF, jsPDF-AutoTable, dan CSS Tailwind terkompilasi — tanpa CDN, tanpa internet.
 
@@ -57,7 +65,7 @@ flowchart TD
 Prinsip utama:
 
 1. **Data lokal adalah sumber kerja.** Semua fitur berjalan tanpa cloud; data tidak meninggalkan HP kecuali admin mengatur penyedia cloud.
-2. **Cloud hanya fitur tambahan.** Tanpa konfigurasi cloud, kartu cloud di Beranda tersembunyi dan tidak ada permintaan jaringan.
+2. **Cloud hanya fitur tambahan.** Tanpa konfigurasi cloud, kartu cloud di Beranda tersembunyi dan tidak ada permintaan jaringan. Cloud dipakai admin desa untuk menangkap seluruh data kader di wilayahnya; hasil akhir tetap diinput ke eHDW resmi.
 3. **Satu project Supabase = satu kampung/desa**, untuk 2–20 kader. Semua kader dapat saling mengubah data dengan jejak `created_by_*`, `updated_by_*`, dan `audit_log`.
 4. **Tidak ada login asli**: kader memilih/mengisi profil (`kader_id`, `nama_kpm`); `profil` tidak disinkronkan ke cloud.
 5. **Tidak ada rahasia di repositori.** URL dan kunci cloud diisi pengguna di aplikasi dan disimpan di perangkat.
