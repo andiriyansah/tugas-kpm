@@ -61,6 +61,11 @@ node tests/cloud/tahun-pendataan.mjs  # 9 pemeriksaan logika Tahun Pendataan (No
   node tests/cloud/supabase-live.mjs
   ```
   Jangan pernah menaruh URL/key asli di repo.
+- Tangkapan layar dokumentasi (galeri UI) dapat dibuat ulang dengan data uji tanpa menyentuh HP:
+  ```bash
+  node tools/capture-galeri.mjs   # menulis PNG ke docs/images/ (Chrome/Edge headless)
+  ```
+  Tambahkan tangkapan layar baru di `tools/capture-galeri.mjs` dan daftarkan di `docs/GALERI.md` bila ada halaman baru.
 - Helper HP fisik `tests/android/cdp.mjs` (butuh WebView debug & `adb forward`):
   ```bash
   adb forward tcp:9222 localabstract:webview_devtools_remote_$(adb shell pidof com.desa.ehdw.tugaskpm)

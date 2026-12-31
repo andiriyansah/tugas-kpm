@@ -23,9 +23,15 @@ Aplikasi Android untuk **Kader Pembangunan Manusia (KPM)**: mencatat data sasara
 
 ## Tangkapan layar
 
-| Layar sambutan | Beranda | Pengaturan Umum | Pengingat Bulanan |
+Semua tampilan UI (35 tangkapan layar: layar awal, beranda kosong/terisi, pencarian, formulir 5 kategori, pemantauan, data sasaran, detail/edit/hapus, ekspor & impor, seluruh kartu Pengaturan Umum, modal, serta komponen dropdown/toast/validasi) tersedia di **[docs/GALERI.md](docs/GALERI.md)**. Galeri dibuat otomatis dengan data uji lewat `node tools/capture-galeri.mjs`.
+
+| Layar sambutan | Beranda (terisi) | Tambah Data | Form Pemantauan |
 |---|---|---|---|
-| ![Layar sambutan](docs/images/layar-sambutan.png) | ![Beranda](docs/images/beranda.png) | ![Pengaturan Umum](docs/images/pengaturan-umum.png) | ![Pengingat Bulanan](docs/images/pengingat-bulanan.png) |
+| ![Layar sambutan](docs/images/layar-sambutan.png) | ![Beranda terisi](docs/images/beranda-terisi.png) | ![Tambah data](docs/images/tambah-data.png) | ![Form pemantauan](docs/images/form-pemantauan.png) |
+
+| Data Sasaran | Ekspor & Impor (Laporan Siap) | Pengaturan Umum | Tentang Aplikasi |
+|---|---|---|---|
+| ![Data sasaran](docs/images/data-sasaran.png) | ![Laporan siap](docs/images/laporan-siap.png) | ![Pengaturan umum](docs/images/pengaturan-umum.png) | ![Tentang aplikasi](docs/images/pengaturan-tentang.png) |
 
 ## Fitur utama
 
@@ -149,6 +155,7 @@ Detail lengkap: [`docs/sinkronisasi-cloud.md`](docs/sinkronisasi-cloud.md).
 
 | Dokumen | Isi |
 |---|---|
+| [`docs/GALERI.md`](docs/GALERI.md) | Galeri lengkap seluruh tampilan UI aplikasi (dengan data uji) |
 | [`docs/MODUL.md`](docs/MODUL.md) | Daftar lengkap modul JavaScript, native Kotlin, halaman, skema database, API internal, dan alur data |
 | [`docs/PEMBUATAN.md`](docs/PEMBUATAN.md) | Detail pembuatan: keputusan desain, model data, protokol sinkronisasi, cadangan, pengingat native, sistem UI, keamanan, pengujian, riwayat pengembangan, keterbatasan |
 | [`docs/PANDUAN_PENGGUNA.md`](docs/PANDUAN_PENGGUNA.md) | Panduan pemakaian untuk kader dan admin desa |
